@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p ../shared/tsconfig.json && tsc -p tsconfig.json",
     "start": "node dist/index.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p ../shared/tsconfig.json --noEmit && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@meridian/shared": "*",

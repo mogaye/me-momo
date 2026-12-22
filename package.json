@@ -4,7 +4,7 @@
   "private": true,
   "description": "Meridian — Plateforme professionnelle d'apprentissage et de simulation de trading en temps réel",
   "engines": {
-    "node": "24.x"
+    "node": ">=22.13.0"
   },
   "workspaces": [
     "shared",
