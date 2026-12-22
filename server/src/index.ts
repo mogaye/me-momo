@@ -36,7 +36,7 @@ export function createApp() {
   const app = express();
   app.use(
     cors({
-      origin: config.clientUrl,
+      origin: config.clientUrl || true,
       credentials: true,
     }),
   );
@@ -181,8 +181,8 @@ export async function startServer() {
   simulationEngine.start();
 
   await new Promise<void>((resolve) => {
-    server.listen(config.port, () => {
-      console.log(`[Meridian API] Serveur démarré sur http://localhost:${config.port}`);
+    server.listen(config.port, '0.0.0.0', () => {
+      console.log(`[Meridian API] Serveur démarré sur http://0.0.0.0:${config.port}`);
       resolve();
     });
   });

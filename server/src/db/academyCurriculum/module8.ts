@@ -1,0 +1,477 @@
+import type { SeedModule } from '../academySeedTypes.js';
+
+export const MODULE_8: SeedModule = {
+  moduleNumber: 8,
+  slug: 'module-8-psychologie-du-trading',
+  title: 'Psychologie du trading & Discipline',
+  subtitle: 'Maîtrise émotionnelle, peur, cupidité, FOMO, revenge trading, surtrading, biais cognitifs, routine et plan de trading',
+  description:
+    'Comprendre pourquoi le cerveau humain sabote les décisions financières sous incertitude, neutraliser les biais cognitifs et bâtir une routine professionnelle ancrée dans le journal de trading.',
+  level: 'intermediaire',
+  estimatedMinutes: 185,
+  meta: {
+    trackLevel: 'intermediaire_avance',
+    trackLevelLabel: 'Niveau 4 — Intermédiaire avancé',
+    introduction: [
+      'Deux traders peuvent lire exactement le même graphique, maîtriser les mêmes formules et posséder le même plan… puis obtenir des résultats opposés. L’écart provient de l’exécution psychologique sous pression.',
+      'Ce module n’est pas un discours de motivation vague : il démonte les mécanismes cognitifs réels documentés par la finance comportementale et fournit des protocoles concrets applicables immédiatement dans votre journal Meridian.',
+    ],
+    objectives: [
+      'Identifier et interrompre la peur, la cupidité, le FOMO, le revenge trading et le surtrading.',
+      'Reconnaître les principaux biais cognitifs (aversion aux pertes, confirmation, ancrage, effet de récence).',
+      'Construire une routine pré-session, en session et post-session mesurable.',
+      'Rédiger un plan de trading écrit, exécutable et auditable.',
+    ],
+    prerequisites: ['Modules 1, 6 et 7 (gestion du risque et stratégie de base).'],
+    chapters: [
+      {
+        number: 1,
+        title: 'Émotions primaires et pièges comportementaux',
+        description: 'Peur, cupidité, FOMO, revenge trading et spirale du surtrading.',
+        lessonSlugs: ['discipline-peur-et-cupidite', 'fomo-revenge-trading-et-surtrading'],
+      },
+      {
+        number: 2,
+        title: 'Biais cognitifs de la finance comportementale',
+        description: 'Aversion aux pertes, biais de confirmation, ancrage et illusion de contrôle.',
+        lessonSlugs: ['biais-cognitifs-et-gestion-emotionnelle'],
+      },
+      {
+        number: 3,
+        title: 'Routine et plan de trading professionnel',
+        description: 'Transformer une intention floue en protocole écrit et évaluable.',
+        lessonSlugs: ['routine-et-plan-de-trading'],
+      },
+    ],
+    generalSummary: [
+      'L’objectif d’une session n’est pas « gagner de l’argent aujourd’hui », mais « exécuter impeccablement son plan ».',
+      'Une perte respectant le plan est un bon trade ; un gain obtenu hors plan est une mauvaise habitude dangereuse.',
+      'Le journal de trading documente l’état émotionnel au même titre que le prix d’entrée.',
+    ],
+    caseStudies: [
+      {
+        title: 'La journée qui efface un mois de discipline',
+        context: 'Un trader suit son plan pendant 18 séances (+9 % net), puis subit deux stops normaux un vendredi matin.',
+        data: ['Perte normale initiale : −2 %.', '3 trades de revanche hors plan l’après-midi avec levier doublé : −11 %.'],
+        analysis: '90 % du dommage ne vient pas de la stratégie mais d’une absence de coupe-circuit émotionnel après la deuxième perte.',
+        takeaway: 'Un protocole d’arrêt obligatoire après 2 ou 3 pertes protège des mois d’efforts.',
+      },
+    ],
+    resources: [
+      { title: 'Trading in the Zone', type: 'livre', author: 'Mark Douglas', description: 'Analyse claire de l’acceptation du risque et de la pensée probabiliste.' },
+      { title: 'Thinking, Fast and Slow', type: 'livre', author: 'Daniel Kahneman', description: 'Référence scientifique sur les biais cognitifs et la théorie des perspectives.' },
+      { title: 'Journal de Trading Meridian', type: 'outil', description: 'Enregistrez votre état émotionnel (calme, FOMO, revenge, anxieux) sur chaque transaction.' },
+    ],
+  },
+  lessons: [
+    {
+      lessonNumber: 1,
+      chapterNumber: 1,
+      chapterTitle: 'Émotions primaires et pièges comportementaux',
+      difficultyLevel: 'intermediaire_avance',
+      slug: 'discipline-peur-et-cupidite',
+      title: 'Discipline, peur, cupidité et pensée probabiliste',
+      summary: 'Comprendre pourquoi la peur de perdre et la cupidité inversent systématiquement la qualité de vos décisions.',
+      estimatedMinutes: 35,
+      illustration: {
+        type: 'flow_diagram',
+        title: 'Le cycle émotionnel néfaste sans plan écrit',
+        caption: 'Sans règles objectives pré-définies, la variation de PnL pilote directement le système nerveux.',
+        candles: [],
+        steps: [
+          { label: 'Euphorie', sublabel: 'Après gains', value: 'Surtaille de position', tone: 'warn' },
+          { label: 'Cupidité', sublabel: 'TP retiré', value: 'Refus d’encaisser', tone: 'warn' },
+          { label: 'Peur', sublabel: 'Repli brusque', value: 'Sortie panique', tone: 'bear' },
+          { label: 'Paralysie', sublabel: 'Après pertes', value: 'Signaux valides ratés', tone: 'bear' },
+        ],
+      },
+      content: {
+        chapterNumber: 1,
+        chapterTitle: 'Émotions primaires et pièges comportementaux',
+        difficultyLabel: 'Intermédiaire avancé',
+        objectives: [
+          'Distinger les 4 manifestations classiques de la peur en trading.',
+          'Adopter le raisonnement probabiliste par séries de 20–30 trades.',
+        ],
+        prerequisites: ['Module 6 — Risque constant et R/R.'],
+        introduction: [
+          'Dans la vie quotidienne, nous associons une erreur à une punition immédiate et cherchons la certitude. Sur les marchés financiers, même le meilleur setup du monde peut échouer.',
+          'La discipline consiste à accepter cette incertitude statistique sans réagir de façon impulsive.',
+        ],
+        definition: 'La pensée probabiliste consiste à accepter que le résultat d’un trade isolé est incertain, et que l’avantage statistique (edge) ne s’exprime que sur un large échantillon de trades exécutés avec rigueur.',
+        deepDive: [
+          'Les 4 peurs du trader : peur de perdre (Stop déplacé ou non placé), peur de rater (entrée précipitée), peur d’avoir tort (refus de clôturer), peur de rendre ses gains (clôture prématurée à +0,2R).',
+          'La cupidité se manifeste surtout après une série de gains : le trader augmente soudainement son levier, s’affranchit des filtres et retire son Take Profit.',
+          'Mesure de discipline : notez chaque trade en « Respect du plan : OUI / NON » indépendamment de son résultat financier.',
+        ],
+        concreteExample: {
+          title: 'Évaluer le processus plutôt que le résultat (exemple fictif)',
+          isFictional: true,
+          scenario: 'Trade A : respect total du plan, Stop Loss touché (−1R). Trade B : entrée impulsive sans Stop Loss, miracle haussier (+2R).',
+          calculations: [
+            'Trade A = −1R financier mais +1 en discipline (reproductible à long terme).',
+            'Trade B = +2R financier mais −1 en discipline (renforce une habitude mortelle).',
+          ],
+          outcome: 'À long terme, répéter le Trade B mène mathématiquement à la ruine.',
+        },
+        commonMistakes: ['Juger la qualité d’une décision uniquement sur le gain ou la perte du dernier trade.'],
+        practicalSituation: 'Sur vos 10 prochains trades en simulation Meridian, cachez temporairement le solde en euros et concentrez-vous sur la note de respect du plan.',
+        exercises: [
+          {
+            id: 'ex-m8-disc',
+            title: 'Diagnostic de discipline',
+            prompt: 'Un trader entre sans respecter sa checklist, double la taille et clôture en profit par chance. Comment qualifier ce trade dans son journal ?',
+            type: 'scenario_choice',
+            options: [
+              { id: 'a', label: 'Un excellent trade car il a rapporté de l’argent.', isCorrect: false, explanation: 'Récompenser une violation du plan ancre un comportement destructeur.' },
+              { id: 'b', label: 'Un mauvais trade (hors plan) à corriger malgré le gain.', isCorrect: true, explanation: 'On évalue la rigueur du processus, pas la chance ponctuelle.' },
+            ],
+            explanation: 'Le processus reproductible est la seule variable que le trader contrôle réellement.',
+          },
+        ],
+        quiz: [
+          {
+            id: 'q-m8-disc-1',
+            question: 'Qu’est-ce que la « peur de rendre ses gains » provoque le plus souvent ?',
+            options: [
+              'Clôturer systématiquement ses positions gagnantes beaucoup trop tôt, détruisant le ratio R/R.',
+              'Respecter scrupuleusement son objectif initial.',
+            ],
+            correctIndex: 0,
+            explanation: 'Couper les gagnants à +0,3R tout en laissant les perdants à −1R inverse l’espérance mathématique.',
+          },
+        ],
+        summary: [
+          'La peur et la cupidité disparaissent en grande partie lorsque la taille de position est réellement confortable (≤ 1 %).',
+          'Évaluez votre progression sur des blocs de 20 trades plutôt qu’après chaque position.',
+        ],
+        simulatorApplication: {
+          symbol: 'BTCUSDT',
+          timeframe: '1h',
+          objective: 'Enregistrer une note d’émotion et de respect du plan dans le Journal Meridian.',
+          checklist: ['Ouvrir /journal.', 'Remplir le champ état émotionnel et « Ce qui s’est bien passé / à éviter ».'],
+          targetRoute: '/journal',
+          buttonLabel: 'Ouvrir mon Journal de Trading',
+        },
+        sources: ['Mark Douglas — Trading in the Zone.'],
+      },
+    },
+    {
+      lessonNumber: 2,
+      chapterNumber: 1,
+      chapterTitle: 'Émotions primaires et pièges comportementaux',
+      difficultyLevel: 'intermediaire_avance',
+      slug: 'fomo-revenge-trading-et-surtrading',
+      title: 'FOMO, Revenge Trading et Surtrading : mécanismes et coupe-circuits',
+      summary: 'Stopper immédiatement les trois comportements les plus destructeurs des comptes de trading individuels.',
+      estimatedMinutes: 35,
+      illustration: {
+        type: 'distribution',
+        title: 'Fréquence d’erreur type selon le nombre de trades/jour (illustration pédagogique)',
+        caption: 'Passé un faible nombre de setups de qualité, la fatigue décisionnelle dégrade fortement la sélectivité.',
+        candles: [],
+        bars: [
+          { label: '1–2 setups A+', value: 18, display: 'Discipline forte', tone: 'bull' },
+          { label: '3–4 trades', value: 40, display: 'Vigilance', tone: 'accent' },
+          { label: '5–7 trades', value: 72, display: 'Fatigue / ennui', tone: 'warn' },
+          { label: '8+ trades', value: 95, display: 'Surtrading critique', tone: 'bear' },
+        ],
+      },
+      content: {
+        chapterNumber: 1,
+        chapterTitle: 'Émotions primaires et pièges comportementaux',
+        difficultyLabel: 'Intermédiaire avancé',
+        objectives: [
+          'Reconnaître les signes physiques et mentaux du FOMO et du revenge trading.',
+          'Installer des règles mécaniques d’interruption de session.',
+        ],
+        prerequisites: ['Leçon 1 : Discipline, peur et cupidité.'],
+        introduction: [
+          'La majorité des comptes brûlés ne meurent pas d’une mauvaise analyse technique, mais d’une crise de quelques heures mêlant FOMO, frustration et volonté de « se refaire » immédiatement.',
+        ],
+        definition: 'Le FOMO (Fear Of Missing Out) est l’achat impulsif d’un mouvement déjà parti par peur de rater le train. Le Revenge Trading est une prise de position agressive pour effacer une perte récente. Le Surtrading consiste à multiplier des opérations médiocres par ennui, excitation ou recherche de récupération.',
+        deepDive: [
+          'Déclencheur du FOMO : voir une bougie verte géante et oublier que le marché propose des opportunités tous les jours. Règle : « Un train manqué est toujours préférable à un train qui déraille. »',
+          'Déclencheur du Revenge Trading : ego blessé après un Stop Loss. Règle : pause obligatoire de 30 minutes loin des écrans après toute perte hors plan, et arrêt journalier après 2–3 stops normaux.',
+          'Déclencheur du Surtrading : rester devant le graphique sans setup valide et finir par « inventer » des signaux. Règle : quota maximal de trades par session (ex: 2 ou 3).',
+        ],
+        concreteExample: {
+          title: 'Protocole anti-revenge concret (exemple fictif)',
+          isFictional: true,
+          scenario: 'Compte de 10 000 $, limite de 2 pertes consécutives ou −2 %/jour.',
+          calculations: [
+            '10h15 : trade 1 stoppé (−100 $). Pause de 15 minutes.',
+            '11h00 : trade 2 stoppé (−100 $). Seuil journalier atteint (−2 %).',
+            'Action automatique : fermeture de l’onglet Terminal et déconnexion jusqu’au lendemain matin.',
+          ],
+          outcome: 'L’impact maximal d’une mauvaise matinée reste figé à −2 %.',
+        },
+        commonMistakes: ['Négocier pour « passer le temps » ou pour compenser une journée stressante hors trading.'],
+        practicalSituation: 'Écrivez vos 3 déclencheurs personnels d’arrêt obligatoire (perte max, nombre max de trades, état de fatigue).',
+        exercises: [
+          {
+            id: 'ex-m8-rev',
+            title: 'Réaction après 2 stops rapides',
+            prompt: 'Vous venez de subir deux pertes consécutives conformes à votre plan en 25 minutes. Votre cœur accélère et vous repérez un signal moyen. Que faire ?',
+            type: 'scenario_choice',
+            options: [
+              { id: 'a', label: 'Doubler la taille sur ce signal pour récupérer les deux pertes d’un coup.', isCorrect: false, explanation: 'Définition exacte du revenge trading.' },
+              { id: 'b', label: 'S’éloigner immédiatement des écrans et respecter le coupe-circuit journalier.', isCorrect: true, explanation: 'La lucidité émotionnelle est déjà altérée.' },
+            ],
+            explanation: 'S’arrêter quand l’émotion monte est une victoire professionnelle.',
+          },
+        ],
+        quiz: [
+          {
+            id: 'q-m8-rev-1',
+            question: 'Quel symptôme caractérise le surtrading ?',
+            options: [
+              'Prendre de nombreux trades à faible qualité de setup par ennui ou envie de revanche.',
+              'Attendre patiemment deux setups propres par semaine.',
+            ],
+            correctIndex: 0,
+            explanation: 'La qualité prime toujours largement sur la quantité.',
+          },
+        ],
+        summary: [
+          'FOMO = acheter trop tard sans R/R ; Revenge = trader l’ego ; Surtrading = trader l’ennui.',
+          'Seul un coupe-circuit pré-écrit et mécanique arrête ces trois pièges.',
+        ],
+        simulatorApplication: {
+          symbol: 'EURUSD',
+          timeframe: '15m',
+          objective: 'Consulter vos statistiques de fréquence de trades dans votre Journal/Dashboard.',
+          checklist: ['Ouvrir /journal et repérer les tags « fomo » ou « revenge » éventuels.', 'Fixer un nombre maximal de trades par jour.'],
+          targetRoute: '/journal',
+          buttonLabel: 'Auditer mes émotions',
+        },
+        sources: ['Jared Tendler — The Mental Game of Trading.'],
+      },
+    },
+    {
+      lessonNumber: 3,
+      chapterNumber: 2,
+      chapterTitle: 'Biais cognitifs de la finance comportementale',
+      difficultyLevel: 'intermediaire_avance',
+      slug: 'biais-cognitifs-et-gestion-emotionnelle',
+      title: 'Biais cognitifs majeurs et régulation émotionnelle',
+      summary: 'Identifier l’aversion aux pertes, le biais de confirmation, l’ancrage et l’effet de récence pour prendre des décisions objectives.',
+      estimatedMinutes: 35,
+      illustration: {
+        type: 'distribution',
+        title: 'Asymétrie psychologique : douleur d’une perte vs plaisir d’un gain équivalent',
+        caption: 'La théorie des perspectives (Kahneman & Tversky) montre qu’une perte est ressentie environ 2× plus fort qu’un gain identique.',
+        candles: [],
+        bars: [
+          { label: 'Plaisir d’un gain +100 €', value: 48, display: '+1,0× impact', tone: 'bull' },
+          { label: 'Douleur d’une perte −100 €', value: 96, display: '≈2,0× impact', tone: 'bear' },
+        ],
+      },
+      content: {
+        chapterNumber: 2,
+        chapterTitle: 'Biais cognitifs de la finance comportementale',
+        difficultyLabel: 'Intermédiaire avancé',
+        objectives: [
+          'Nommer les 5 biais cognitifs les plus courants chez les traders.',
+          'Appliquer des garde-fous objectifs (checklist inverse, pré-mortem).',
+        ],
+        prerequisites: ['Leçon 1 du Module 8.'],
+        introduction: [
+          'Les biais cognitifs sont des raccourcis mentaux utiles dans la nature mais trompeurs face à des probabilités financières.',
+          'Même les professionnels les subissent ; la différence est qu’ils s’équipent de checklists pour les contrer.',
+        ],
+        definition: 'Un biais cognitif est une distorsion systématique du jugement qui conduit à s’écarter d’une analyse rationnelle des données et des probabilités.',
+        tables: [
+          {
+            title: 'Principaux biais cognitifs en trading et parades concrètes',
+            headers: ['Biais', 'Manifestation concrète', 'Parade opérationnelle'],
+            rows: [
+              ['Aversion aux pertes', 'Couper les gains tôt, laisser filer les pertes', 'Ordres SL/TP posés avant l’entrée, non négociables'],
+              ['Confirmation', 'Ne lire que les avis qui valident sa position', 'Écrire obligatoirement 2 arguments CONTRE le trade'],
+              ['Ancrage', '« Cette action valait 100 €, elle est forcément pas chère à 60 € »', 'Analyser la valeur et la structure actuelle, pas l’ancien prix'],
+              ['Effet de récence', 'Croire que les 3 derniers trades définissent l’avenir', 'Juger sur 30 à 100 trades minimum'],
+              ['Excès de confiance', 'Augmenter le levier après une belle semaine', 'Taille de risque plafonnée et invariable'],
+            ],
+          },
+        ],
+        deepDive: [
+          'Astuce du « pré-mortem » : avant d’entrer, posez-vous cette question simple : « Si ce trade touche mon Stop Loss dans 2 heures, quelle aura été la raison la plus évidente ? ». Cela casse immédiatement le biais de confirmation.',
+          'Gestion émotionnelle physiologique : respiration lente (4 s inspiration / 6 s expiration), posture droite, hydratation, pauses loin des écrans.',
+        ],
+        concreteExample: {
+          title: 'Piège du biais d’ancrage (exemple fictif)',
+          isFictional: true,
+          scenario: 'Une crypto cotait 100 $ l’an dernier puis chute à 25 $. Un trader achète sans Stop Loss en se disant « elle reviendra forcément vers 100 $ ».',
+          calculations: ['De 25 $ à 10 $, le capital engagé perd encore −60 %.'],
+          outcome: 'Le marché ignore totalement le prix d’achat passé ou le sommet historique mémorisé par le trader.',
+        },
+        commonMistakes: ['Chercher des vidéos ou forums qui confirment une position perdante ouverte.'],
+        practicalSituation: 'Avant chaque trade cette semaine, écrivez dans la note du journal une phrase commençant par « Mon scénario échoue si… ».',
+        exercises: [
+          {
+            id: 'ex-m8-bias',
+            title: 'Reconnaître le biais',
+            prompt: 'Un trader est acheteur sur l’or et ne consulte que des analystes haussiers en ignorant tous les signaux baissiers. De quel biais s’agit-il ?',
+            type: 'scenario_choice',
+            options: [
+              { id: 'a', label: 'Biais de confirmation', isCorrect: true, explanation: 'Il sélectionne uniquement les informations conformes à sa croyance.' },
+              { id: 'b', label: 'Biais de diversification', isCorrect: false, explanation: 'Ce n’est pas un problème de répartition du portefeuille.' },
+            ],
+            explanation: 'Le biais de confirmation est l’un des plus fréquents sur les marchés financiers.',
+          },
+        ],
+        quiz: [
+          {
+            id: 'q-m8-bias-1',
+            question: 'Quelle technique simple combat efficacement le biais de confirmation ?',
+            options: [
+              'Consulter encore plus d’indicateurs haussiers.',
+              'Rédiger volontairement le meilleur argument contraire à sa propre position avant d’entrer.',
+            ],
+            correctIndex: 1,
+            explanation: 'Forcer le scénario opposé rétablit l’objectivité analytique.',
+          },
+        ],
+        summary: [
+          'La perte fait environ 2× plus mal que le gain ne procure de plaisir.',
+          'Des garde-fous écrits (arguments contraires, SL non déplaçable) neutralisent la plupart des biais.',
+        ],
+        simulatorApplication: {
+          symbol: 'BTCUSDT',
+          timeframe: '4h',
+          objective: 'Rédiger un trade journalisé incluant le scénario d’invalidation avant entrée.',
+          checklist: ['Ouvrir /journal.', 'Remplir « Raison d’entrée » et « Risque prévu » avec une condition précise d’invalidation.'],
+          targetRoute: '/journal',
+          buttonLabel: 'Appliquer dans mon Journal',
+        },
+        sources: ['Daniel Kahneman & Amos Tversky — Prospect Theory (1979).'],
+      },
+    },
+    {
+      lessonNumber: 4,
+      chapterNumber: 3,
+      chapterTitle: 'Routine et plan de trading professionnel',
+      difficultyLevel: 'intermediaire_avance',
+      slug: 'routine-et-plan-de-trading',
+      title: 'Construire une routine quotidienne et un plan de trading écrit',
+      summary: 'Assemblez toutes vos règles (marchés, horaires, setups, risque, journal, revue) dans un document clair et opérationnel.',
+      estimatedMinutes: 30,
+      illustration: {
+        type: 'flow_diagram',
+        title: 'Boucle opérationnelle d’une séance professionnelle',
+        caption: 'La performance durable repose sur la répétition disciplinée de 4 phases courtes et mesurables.',
+        candles: [],
+        steps: [
+          { label: '1. Préparation', sublabel: '15 min avant', value: 'Calendrier + niveaux', tone: 'accent' },
+          { label: '2. Sélection', sublabel: 'En session', value: 'Setups A+ uniquement', tone: 'bull' },
+          { label: '3. Exécution', sublabel: 'Automatique', value: 'SL/TP + taille exacte', tone: 'warn' },
+          { label: '4. Revue', sublabel: '10 min après', value: 'Journal + note /10', tone: 'accent' },
+        ],
+      },
+      content: {
+        chapterNumber: 3,
+        chapterTitle: 'Routine et plan de trading professionnel',
+        difficultyLabel: 'Intermédiaire avancé',
+        objectives: [
+          'Structurer un plan de trading complet sur 1 à 2 pages lisibles.',
+          'Installer une revue hebdomadaire orientée amélioration continue.',
+        ],
+        prerequisites: ['Modules 6, 7 et leçons 1–3 du Module 8.'],
+        introduction: [
+          'Si vos règles n’existent que dans votre tête, elles disparaîtront dès le premier moment de stress ou d’euphorie. Un plan de trading écrit est votre contrat personnel.',
+        ],
+        definition: 'Le plan de trading est un document synthétique et impératif qui fixe les actifs suivis, les plages horaires, les critères objectifs de setup, les plafonds de risque, le protocole d’arrêt et la méthode d’évaluation.',
+        deepDive: [
+          'Section 1 — Univers & horaires : 2 à 4 actifs maximum au début, 1 à 2 unités de temps, plages horaires précises.',
+          'Section 2 — Stratégie : 1 à 2 setups détaillés avec conditions obligatoires et filtres d’exclusion (ex: pas d’entrée 15 min avant une annonce Rouge).',
+          'Section 3 — Risque : % par trade, perte max journalière, perte max hebdomadaire, max de positions corrélées.',
+          'Section 4 — Revue : journal systématique et bilan chaque week-end (3 erreurs récurrentes à supprimer + 1 force à préserver).',
+        ],
+        concreteExample: {
+          title: 'Checklist pré-trade en 5 points (exemple)',
+          isFictional: false,
+          scenario: 'Avant de cliquer sur Acheter ou Vendre, chaque point doit être coché OUI :',
+          calculations: [
+            '1. Aucune annonce macro majeure dans les 15 prochaines minutes ?',
+            '2. Le régime de marché correspond-il à ma stratégie ?',
+            '3. Mon Stop Loss technique est-il placé sur une invalidation claire ?',
+            '4. Mon ratio R/R potentiel est-il ≥ 1,8 ?',
+            '5. La taille calculée respecte-t-elle mon risque maximal (≤ 1 %) ?',
+          ],
+          outcome: 'Un seul NON signifie automatiquement : ne pas prendre le trade.',
+        },
+        commonMistakes: ['Modifier son plan en plein milieu d’une semaine perdante après seulement 4 trades.'],
+        practicalSituation: 'Utilisez les Calculators, le Calendrier économique et le Journal Meridian pour dérouler votre routine complète sur 5 séances.',
+        exercises: [
+          {
+            id: 'ex-m8-plan',
+            title: 'Fréquence de modification du plan',
+            prompt: 'Quand est-il rationnel d’ajuster les paramètres de son plan de trading ?',
+            type: 'scenario_choice',
+            options: [
+              { id: 'a', label: 'Après chaque trade perdant isolé.', isCorrect: false, explanation: 'Provoque un bricolage permanent sans validité statistique.' },
+              { id: 'b', label: 'Hors marché, après analyse d’un échantillon représentatif (ex: 20 à 50 trades).', isCorrect: true, explanation: 'Permet de distinguer un vrai défaut structurel du hasard normal.' },
+            ],
+            explanation: 'Les révisions se font à froid sur des données suffisantes.',
+          },
+        ],
+        quiz: [
+          {
+            id: 'q-m8-plan-1',
+            question: 'Quel est le rôle principal de la revue hebdomadaire du journal ?',
+            options: [
+              'Repérer les erreurs récurrentes de discipline et mesurer ce qui fonctionne objectivement.',
+              'Deviner exactement le prix du Bitcoin la semaine suivante.',
+            ],
+            correctIndex: 0,
+            explanation: 'Le journal est un outil d’audit et de progression continue.',
+          },
+        ],
+        summary: [
+          'Un plan écrit court et clair bat un classeur confus jamais relu.',
+          'Suivez votre routine 4 étapes : préparation, sélection, exécution, revue.',
+        ],
+        simulatorApplication: {
+          symbol: 'BTCUSDT',
+          timeframe: '1h',
+          objective: 'Enchaîner Calendrier → Terminal → Journal comme une vraie routine pro.',
+          checklist: ['Vérifier /calendar.', 'Préparer un niveau dans /terminal.', 'Documenter dans /journal.'],
+          targetRoute: '/calendar',
+          buttonLabel: 'Démarrer ma routine pré-session',
+        },
+        sources: ['Brett Steenbarger — The Daily Trading Coach.'],
+      },
+    },
+  ],
+  examTitle: 'Examen Final — Module 8 : Psychologie du trading',
+  examPassScore: 70,
+  examQuestions: [
+    {
+      prompt: 'Comment doit-on évaluer un trade pris hors plan mais terminé en profit par chance ?',
+      explanation: 'Le profit ne valide jamais une rupture de discipline qui détruit l’espérance à long terme.',
+      answers: [
+        { label: 'Un mauvais trade à corriger dans le journal', isCorrect: true },
+        { label: 'Une preuve que le plan est inutile', isCorrect: false },
+        { label: 'Une réussite à répéter avec plus de levier', isCorrect: false },
+      ],
+    },
+    {
+      prompt: 'Quelle attitude adopter immédiatement après un épisode de revenge trading ?',
+      explanation: 'Couper la plateforme stoppe l’hémorragie et laisse redescendre la charge émotionnelle.',
+      answers: [
+        { label: 'Arrêter immédiatement la session et noter le déclencheur à froid', isCorrect: true },
+        { label: 'Ouvrir un trade plus gros pour revenir à zéro', isCorrect: false },
+        { label: 'Retirer son Stop Loss sur la position suivante', isCorrect: false },
+      ],
+    },
+    {
+      prompt: 'Que révèle la théorie des perspectives sur la sensibilité aux pertes ?',
+      explanation: 'Une perte est ressentie psychologiquement environ deux fois plus fort qu’un gain de même montant.',
+      answers: [
+        { label: 'La douleur d’une perte est ≈ 2× plus intense que le plaisir d’un gain équivalent', isCorrect: true },
+        { label: 'Les gains provoquent plus de stress que les pertes', isCorrect: false },
+        { label: 'Les traders sont naturellement immunisés contre les biais', isCorrect: false },
+      ],
+    },
+  ],
+};

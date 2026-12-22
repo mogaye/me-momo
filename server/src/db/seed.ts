@@ -1,8 +1,7 @@
 import crypto from 'node:crypto';
 import { getDb, withTx } from './database.js';
 import { ASSETS_CATALOG, CHALLENGES_CATALOG, GUIDED_EXERCISES } from './assetsCatalog.js';
-import { ACADEMY_MODULES_PART1 } from './academySeedPart1.js';
-import { ACADEMY_MODULES_PART2 } from './academySeedPart2.js';
+import { ALL_ACADEMY_MODULES } from './academyCurriculum/index.js';
 import { hashPassword } from '../middleware/auth.js';
 
 export function seedDatabase() {
@@ -70,25 +69,28 @@ export function seedDatabase() {
       courseId,
       'formation-complete-trading-meridian',
       'Cursus Complet Meridian — De Zéro au Trading Institutionnel',
-      'Une école structurée en 10 modules progressifs reliant théorie approfondie, illustrations graphiques, exercices interactifs et pratique directe sur le simulateur temps réel.',
+      'Une académie professionnelle en 6 niveaux et 10 modules progressifs reliant cours approfondis, illustrations pédagogiques, exercices chiffrés, études de cas et simulateur temps réel.',
       'debutant',
       1,
       now,
     );
 
-    const allModules = [...ACADEMY_MODULES_PART1, ...ACADEMY_MODULES_PART2];
+    const allModules = ALL_ACADEMY_MODULES;
 
     for (const mod of allModules) {
       const modId = `mod-${mod.moduleNumber}`;
       db.prepare(`
-        INSERT INTO modules (id, course_id, module_number, slug, title, subtitle, description, level, estimated_minutes, sort_order, published)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-        ON CONFLICT(slug) DO UPDATE SET
+        INSERT INTO modules (id, course_id, module_number, slug, title, subtitle, description, level, estimated_minutes, sort_order, published, meta_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          slug = excluded.slug,
           title = excluded.title,
           subtitle = excluded.subtitle,
           description = excluded.description,
           level = excluded.level,
-          estimated_minutes = excluded.estimated_minutes
+          estimated_minutes = excluded.estimated_minutes,
+          sort_order = excluded.sort_order,
+          meta_json = excluded.meta_json
       `).run(
         modId,
         courseId,
@@ -100,27 +102,52 @@ export function seedDatabase() {
         mod.level,
         mod.estimatedMinutes,
         mod.moduleNumber,
+        JSON.stringify(mod.meta ?? {}),
       );
+
+      // Build keep-list of lesson IDs for this module and avoid slug collisions when upgrading existing DBs
+      const keepLessonIds = new Set<string>();
+      for (const les of mod.lessons) {
+        const lesId = `les-${mod.moduleNumber}-${les.lessonNumber}`;
+        keepLessonIds.add(lesId);
+        // If an older row with a different id holds this slug, move it aside to avoid UNIQUE error
+        db.prepare('UPDATE lessons SET slug = ? WHERE slug = ? AND id != ?').run(
+          `legacy-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${les.slug}`,
+          les.slug,
+          lesId,
+        );
+      }
 
       for (const les of mod.lessons) {
         const lesId = `les-${mod.moduleNumber}-${les.lessonNumber}`;
         db.prepare(`
           INSERT INTO lessons (
-            id, module_id, lesson_number, slug, title, summary,
-            content_json, illustration_json, video_url, simulator_exercise_id,
-            estimated_minutes, sort_order, published
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 1)
-          ON CONFLICT(slug) DO UPDATE SET
+            id, module_id, lesson_number, chapter_number, chapter_title, difficulty_level,
+            slug, title, summary, content_json, illustration_json, video_url,
+            simulator_exercise_id, estimated_minutes, sort_order, published
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 1)
+          ON CONFLICT(id) DO UPDATE SET
+            module_id = excluded.module_id,
+            lesson_number = excluded.lesson_number,
+            chapter_number = excluded.chapter_number,
+            chapter_title = excluded.chapter_title,
+            difficulty_level = excluded.difficulty_level,
+            slug = excluded.slug,
             title = excluded.title,
             summary = excluded.summary,
             content_json = excluded.content_json,
             illustration_json = excluded.illustration_json,
             simulator_exercise_id = excluded.simulator_exercise_id,
-            estimated_minutes = excluded.estimated_minutes
+            estimated_minutes = excluded.estimated_minutes,
+            sort_order = excluded.sort_order,
+            published = 1
         `).run(
           lesId,
           modId,
           les.lessonNumber,
+          les.chapterNumber ?? les.content.chapterNumber ?? 1,
+          les.chapterTitle ?? les.content.chapterTitle ?? '',
+          les.difficultyLevel ?? mod.meta?.trackLevel ?? 'debutant_absolu',
           les.slug,
           les.title,
           les.summary,
@@ -132,15 +159,32 @@ export function seedDatabase() {
         );
       }
 
-      // Module Exam Quiz
-      const examId = `exam-mod-${mod.moduleNumber}`;
-      const existingExam = db.prepare('SELECT id FROM quizzes WHERE id = ?').get(examId);
-      if (!existingExam) {
-        db.prepare(`
-          INSERT INTO quizzes (id, module_id, lesson_id, title, pass_score, is_module_exam, published)
-          VALUES (?, ?, NULL, ?, ?, 1, 1)
-        `).run(examId, modId, mod.examTitle, mod.examPassScore);
+      // Unpublish obsolete lesson rows no longer in this module's curriculum (preserves user progress FK safely)
+      const existingLessonRows = db
+        .prepare('SELECT id FROM lessons WHERE module_id = ?')
+        .all(modId) as Array<{ id: string }>;
+      for (const row of existingLessonRows) {
+        if (!keepLessonIds.has(row.id)) {
+          db.prepare('UPDATE lessons SET published = 0 WHERE id = ?').run(row.id);
+        }
+      }
 
+      // Module Exam Quiz — upsert title/passScore and refresh questions if exam question count changed
+      const examId = `exam-mod-${mod.moduleNumber}`;
+      db.prepare(`
+        INSERT INTO quizzes (id, module_id, lesson_id, title, pass_score, is_module_exam, published)
+        VALUES (?, ?, NULL, ?, ?, 1, 1)
+        ON CONFLICT(id) DO UPDATE SET
+          title = excluded.title,
+          pass_score = excluded.pass_score,
+          published = 1
+      `).run(examId, modId, mod.examTitle, mod.examPassScore);
+
+      const existingQCount = Number(
+        (db.prepare('SELECT COUNT(*) as cnt FROM questions WHERE quiz_id = ?').get(examId) as { cnt: number }).cnt,
+      );
+      if (existingQCount === 0 || existingQCount !== mod.examQuestions.length) {
+        db.prepare('DELETE FROM questions WHERE quiz_id = ?').run(examId);
         mod.examQuestions.forEach((q, qIdx) => {
           const qId = `${examId}-q-${qIdx + 1}`;
           db.prepare(`

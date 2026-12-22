@@ -497,5 +497,35 @@ function initSchema(db: DatabaseSync) {
       status TEXT NOT NULL DEFAULT 'open',
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS lesson_quiz_attempts (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+      score INTEGER NOT NULL,
+      passed INTEGER NOT NULL,
+      answers_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_lesson_quiz_attempts_user ON lesson_quiz_attempts(user_id, created_at DESC);
   `);
+
+  // Idempotent column migrations for upgraded Academy textbook structure
+  const migrations = [
+    "ALTER TABLE modules ADD COLUMN meta_json TEXT NOT NULL DEFAULT '{}'",
+    'ALTER TABLE lessons ADD COLUMN chapter_number INTEGER NOT NULL DEFAULT 1',
+    "ALTER TABLE lessons ADD COLUMN chapter_title TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE lessons ADD COLUMN difficulty_level TEXT NOT NULL DEFAULT 'debutant_absolu'",
+    'ALTER TABLE progress ADD COLUMN reading_pct INTEGER NOT NULL DEFAULT 0',
+    "ALTER TABLE progress ADD COLUMN highlights_json TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE progress ADD COLUMN exercises_passed_json TEXT NOT NULL DEFAULT '{}'",
+    "ALTER TABLE progress ADD COLUMN open_answers_json TEXT NOT NULL DEFAULT '{}'",
+  ];
+  for (const sql of migrations) {
+    try {
+      db.exec(sql);
+    } catch {
+      // column already exists
+    }
+  }
 }

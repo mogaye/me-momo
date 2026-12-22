@@ -27,9 +27,9 @@ function loadOrCreateDevSecret(): string {
 }
 
 export const config = {
-  port: Number(process.env.PORT || 4000),
+  port: Number(process.env.PORT || 3000),
   nodeEnv: process.env.NODE_ENV || 'development',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: process.env.CLIENT_URL || '',
   sessionSecret: loadOrCreateDevSecret(),
   dbPath: process.env.DB_PATH ? path.resolve(projectRoot, process.env.DB_PATH) : path.join(defaultDataDir, 'meridian.db'),
   finnhubApiKey: process.env.FINNHUB_API_KEY || '',

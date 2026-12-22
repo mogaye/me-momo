@@ -1,106 +1,274 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
-  CandlestickChart,
   CheckCircle2,
   Clock,
   Compass,
   Play,
+  Search,
   Star,
-  Target,
+  X,
   XCircle,
 } from 'lucide-react';
-import type { AcademyLesson, AcademyModule, LessonProgress } from '@meridian/shared';
+import type {
+  AcademyModule,
+  AcademyTrackLevel,
+  LessonMasteryStatus,
+} from '@meridian/shared';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../contexts/AuthContext.js';
-import { LessonIllustrationChart } from '../components/charts/LessonIllustrationChart.js';
+import { MASTERY_META, TRACK_LEVEL_ORDER } from '../components/academy/LessonReaderSections.js';
+
+export { LessonReaderPage } from '../components/academy/LessonReaderView.js';
 
 interface ModuleListItem extends AcademyModule {
+  chaptersCount?: number;
   lessonsCount: number;
   completedLessonsCount: number;
+  masteredLessonsCount?: number;
   examPassed: boolean;
+  bestExamScore?: number | null;
+}
+
+interface SearchResults {
+  modules: Array<{
+    id: string;
+    moduleNumber: number;
+    slug: string;
+    title: string;
+    subtitle: string;
+    trackLevel: AcademyTrackLevel;
+    trackLevelLabel: string;
+  }>;
+  lessons: Array<{
+    id: string;
+    moduleNumber: number;
+    moduleSlug: string;
+    moduleTitle: string;
+    chapterNumber: number;
+    chapterTitle: string;
+    slug: string;
+    title: string;
+    summary: string;
+    estimatedMinutes: number;
+  }>;
+}
+
+interface CompetenciesData {
+  authenticated: boolean;
+  masteredCount: number;
+  totalLessons: number;
+  levels: Array<{
+    key: AcademyTrackLevel;
+    label: string;
+    order: number;
+    totalLessons: number;
+    startedLessons: number;
+    masteredLessons: number;
+    needsReviewLessons: number;
+    avgQuizScore: number | null;
+  }>;
+  mastered: Array<{ slug: string; title: string; moduleNumber: number; quizScore: number | null }>;
+  toReview: Array<{ slug: string; title: string; moduleNumber: number; reason: string; quizScore: number | null }>;
+  recommendedNext: Array<{ slug: string; title: string; moduleNumber: number; chapterTitle: string }>;
+  recentQuizAttempts: Array<{ id: string; lessonSlug: string; lessonTitle: string; score: number; passed: boolean; createdAt: string }>;
+  recentExamAttempts: Array<{ id: string; moduleSlug: string; moduleTitle: string; score: number; passed: boolean; createdAt: string }>;
+}
+
+interface LastLessonLocal {
+  slug: string;
+  title: string;
+  moduleNumber: number;
+  moduleTitle: string;
+  chapterTitle: string;
+  readingPct: number;
 }
 
 export function AcademyPage() {
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const [modules, setModules] = useState<ModuleListItem[]>([]);
-  const [levelFilter, setLevelFilter] = useState<'all' | 'debutant' | 'intermediaire' | 'avance'>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | AcademyTrackLevel>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
+  const [competencies, setCompetencies] = useState<CompetenciesData | null>(null);
+  const [lastLesson, setLastLesson] = useState<LastLessonLocal | null>(null);
 
   useEffect(() => {
     void apiFetch<ModuleListItem[]>('/academy/modules').then(setModules).catch(() => {});
-  }, []);
+    void apiFetch<CompetenciesData>('/academy/competencies').then(setCompetencies).catch(() => {});
+    try {
+      const raw = window.localStorage.getItem('meridian_last_lesson');
+      if (raw) setLastLesson(JSON.parse(raw) as LastLessonLocal);
+    } catch {
+      // ignore
+    }
+  }, [user?.id]);
 
-  const filtered = modules.filter((m) => levelFilter === 'all' || m.level === levelFilter);
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setSearchResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void apiFetch<SearchResults>(`/academy/search?q=${encodeURIComponent(q)}`)
+        .then(setSearchResults)
+        .catch(() => {});
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const filtered = modules.filter(
+    (m) => levelFilter === 'all' || m.meta?.trackLevel === levelFilter,
+  );
   const totalLessons = modules.reduce((s, m) => s + m.lessonsCount, 0);
-  const completedLessons = modules.reduce((s, m) => s + m.completedLessonsCount, 0);
-  const pct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+  const masteredLessons = modules.reduce((s, m) => s + (m.masteredLessonsCount ?? m.completedLessonsCount), 0);
+  const pct = totalLessons > 0 ? Math.round((masteredLessons / totalLessons) * 100) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="panel rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">
-            École de Trading Meridian
-          </span>
-          <h1 className="text-2xl font-bold mt-1">Académie Complète — 10 Modules Progressifs</h1>
-          <p className="text-xs text-secondary mt-1">
-            Cours illustrés, calculs concrets, quiz de validation, examens de module et application immédiate au simulateur.
+    <div className="max-w-6xl mx-auto space-y-6 pb-10">
+      {/* Header */}
+      <div className="panel rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+            Académie Professionnelle Meridian
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
+            Formation complète en 6 niveaux et 10 modules
+          </h1>
+          <p className="text-sm text-secondary leading-relaxed">
+            Des manuels de cours structurés en chapitres, illustrés et chiffrés — avec exercices corrigés, études de cas, examens finaux et mise en pratique directe sur le simulateur.
           </p>
         </div>
 
-        <div className="panel-elevated rounded-xl px-4 py-3 min-w-56 space-y-1.5">
+        <div className="panel-elevated rounded-xl px-5 py-4 min-w-64 space-y-2 shrink-0">
           <div className="flex justify-between text-xs">
-            <span className="text-secondary">Progression globale</span>
+            <span className="text-secondary">Compétences maîtrisées</span>
             <span className="font-mono-num font-bold text-emerald-400">
-              {completedLessons}/{totalLessons} leçons ({pct}%)
+              {masteredLessons}/{totalLessons} ({pct}%)
             </span>
           </div>
           <div className="h-2 rounded-full bg-[var(--bg-app)] overflow-hidden">
             <div className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all" style={{ width: `${pct}%` }} />
           </div>
-          {profile?.recommendedTrack && (
-            <div className="text-[11px] text-blue-300">
-              Parcours conseillé : <strong className="capitalize">{profile.recommendedTrack}</strong>
-            </div>
-          )}
+          <div className="text-[11px] text-muted">
+            {profile?.recommendedTrack
+              ? `Parcours suggéré : ${profile.recommendedTrack}`
+              : 'La maîtrise valide lecture + exercices + QCM (≥ 70 %).'}
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap">
-        {[
-          { id: 'all', label: 'Tous les modules (10)' },
-          { id: 'debutant', label: 'Débutant (Mod 1–3)' },
-          { id: 'intermediaire', label: 'Intermédiaire (Mod 4–8)' },
-          { id: 'avance', label: 'Avancé (Mod 9–10)' },
-        ].map((f) => (
+      {/* Auto-resume banner */}
+      {lastLesson && (
+        <div className="panel-elevated rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-400">
+              Reprendre votre lecture
+            </div>
+            <div className="text-sm font-semibold text-primary truncate">
+              Module {lastLesson.moduleNumber} · {lastLesson.title}
+            </div>
+            <div className="text-xs text-muted">
+              {lastLesson.chapterTitle || lastLesson.moduleTitle} · {lastLesson.readingPct}% lu
+            </div>
+          </div>
+          <Link
+            to={`/academy/lesson/${lastLesson.slug}`}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>Continuer la leçon</span>
+          </Link>
+        </div>
+      )}
+
+      {/* Search bar */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Rechercher un concept, module ou leçon (ex : BRVM, Ichimoku, taille de position, Kelly, Order Flow…)"
+          className="w-full panel rounded-xl pl-11 pr-10 py-3 text-sm text-primary outline-none focus:border-blue-500"
+        />
+        {searchQuery && (
           <button
-            key={f.id}
-            onClick={() => setLevelFilter(f.id as typeof levelFilter)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
-              levelFilter === f.id
+            onClick={() => setSearchQuery('')}
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-primary"
+            aria-label="Effacer la recherche"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+
+        {searchResults && (
+          <div className="mt-2 panel rounded-xl p-4 space-y-3 border-blue-500/30">
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>
+                {searchResults.modules.length} module(s) · {searchResults.lessons.length} leçon(s) trouvé(s)
+              </span>
+            </div>
+            {searchResults.modules.length === 0 && searchResults.lessons.length === 0 ? (
+              <p className="text-xs text-secondary">Aucun résultat pour « {searchQuery} ».</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {searchResults.lessons.map((l) => (
+                  <Link
+                    key={l.id}
+                    to={`/academy/lesson/${l.slug}`}
+                    className="p-3 rounded-lg bg-[var(--bg-elevated)] hover:border-blue-500/40 border border-[var(--border-subtle)] space-y-0.5"
+                  >
+                    <div className="text-[11px] text-blue-400 font-mono-num">
+                      Mod {l.moduleNumber} · Ch {l.chapterNumber} · ~{l.estimatedMinutes} min
+                    </div>
+                    <div className="text-xs font-semibold text-primary">{l.title}</div>
+                    <div className="text-[11px] text-muted line-clamp-1">{l.summary}</div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 6 Progressive Level Filter Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <button
+          onClick={() => setLevelFilter('all')}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 ${
+            levelFilter === 'all'
+              ? 'bg-blue-600 text-white border-blue-500'
+              : 'panel text-secondary hover:text-primary'
+          }`}
+        >
+          Tous ({modules.length})
+        </button>
+        {TRACK_LEVEL_ORDER.map((lv) => (
+          <button
+            key={lv.key}
+            onClick={() => setLevelFilter(lv.key)}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 ${
+              levelFilter === lv.key
                 ? 'bg-blue-600 text-white border-blue-500'
                 : 'panel text-secondary hover:text-primary'
             }`}
           >
-            {f.label}
+            {lv.label}
           </button>
         ))}
       </div>
 
+      {/* Module Cards */}
       <div className="grid md:grid-cols-2 gap-4">
         {filtered.map((m) => {
-          const modPct = m.lessonsCount > 0 ? Math.round((m.completedLessonsCount / m.lessonsCount) * 100) : 0;
-          const levelBadge =
-            m.level === 'debutant'
-              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-              : m.level === 'intermediaire'
-                ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
-                : 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+          const mastered = m.masteredLessonsCount ?? m.completedLessonsCount;
+          const modPct = m.lessonsCount > 0 ? Math.round((mastered / m.lessonsCount) * 100) : 0;
           return (
             <Link
               key={m.id}
@@ -108,31 +276,27 @@ export function AcademyPage() {
               className="panel rounded-xl p-5 hover:border-blue-500/50 transition flex flex-col justify-between gap-4"
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono-num font-bold text-blue-400">MODULE {m.moduleNumber}</span>
-                  <div className="flex items-center gap-2">
-                    {m.examPassed && (
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                        <Award className="w-3 h-3" /> Examen validé
-                      </span>
-                    )}
-                    <span className={`text-[11px] px-2 py-0.5 rounded-full border capitalize ${levelBadge}`}>
-                      {m.level}
-                    </span>
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-mono-num font-bold text-blue-400">
+                    MODULE {m.moduleNumber}
+                  </span>
+                  <span className="text-muted">
+                    {m.meta?.trackLevelLabel || m.level}
+                    {m.examPassed ? ' · Examen validé' : ''}
+                  </span>
                 </div>
-                <h2 className="text-lg font-bold text-primary">{m.title}</h2>
-                <p className="text-xs text-blue-300/90 font-medium">{m.subtitle}</p>
-                <p className="text-xs text-secondary line-clamp-2">{m.description}</p>
+                <h2 className="text-lg font-bold text-primary leading-snug">{m.title}</h2>
+                <p className="text-xs text-secondary line-clamp-2 leading-relaxed">{m.description}</p>
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-                <div className="flex items-center justify-between text-xs text-secondary">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> ~{m.estimatedMinutes} min
+              <div className="space-y-2 pt-3 border-t border-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    {m.chaptersCount ?? 1} chap. · {m.lessonsCount} leçons · ~{m.estimatedMinutes} min
                   </span>
-                  <span className="font-mono-num">
-                    {m.completedLessonsCount}/{m.lessonsCount} leçons ({modPct}%)
+                  <span className="font-mono-num text-secondary">
+                    {mastered}/{m.lessonsCount} maîtrisé ({modPct}%)
                   </span>
                 </div>
                 <div className="h-1.5 rounded-full bg-[var(--bg-app)] overflow-hidden">
@@ -143,86 +307,165 @@ export function AcademyPage() {
           );
         })}
       </div>
+
+      {/* Knowledge Validation & Revision Panel */}
+      {competencies && (
+        <section className="panel rounded-2xl p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-primary">Suivi des compétences & révisions</h2>
+              <p className="text-xs text-secondary mt-0.5">
+                Progression par niveau fondée sur la lecture, les exercices pratiques et les scores de QCM.
+              </p>
+            </div>
+            <Link to="/academy/paths" className="text-xs text-blue-400 hover:underline font-medium">
+              Voir les 6 niveaux en détail →
+            </Link>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {competencies.levels.map((lv) => {
+              const lvPct = lv.totalLessons > 0 ? Math.round((lv.masteredLessons / lv.totalLessons) * 100) : 0;
+              return (
+                <div key={lv.key} className="panel-elevated rounded-xl p-3.5 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-primary">{lv.order}. {lv.label}</span>
+                    <span className="font-mono-num text-muted">{lv.masteredLessons}/{lv.totalLessons}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[var(--bg-app)] overflow-hidden">
+                    <div className="h-full bg-blue-500 transition-all" style={{ width: `${lvPct}%` }} />
+                  </div>
+                  <div className="text-[11px] text-muted flex justify-between">
+                    <span>{lv.needsReviewLessons > 0 ? `${lv.needsReviewLessons} à revoir` : 'À jour'}</span>
+                    <span className="font-mono-num">
+                      {lv.avgQuizScore !== null ? `Moy. QCM ${lv.avgQuizScore}%` : '—'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {competencies.authenticated && (competencies.toReview.length > 0 || competencies.recentQuizAttempts.length > 0) && (
+            <div className="grid md:grid-cols-2 gap-4 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                  Suggestions de révision
+                </div>
+                {competencies.toReview.length === 0 ? (
+                  <p className="text-xs text-muted">Aucune notion faible détectée pour le moment.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {competencies.toReview.slice(0, 4).map((item) => (
+                      <Link
+                        key={item.slug}
+                        to={`/academy/lesson/${item.slug}`}
+                        className="block p-2.5 rounded-lg bg-[var(--bg-elevated)] hover:border-amber-500/40 border border-[var(--border-subtle)] text-xs"
+                      >
+                        <div className="font-semibold text-primary">Mod {item.moduleNumber} · {item.title}</div>
+                        <div className="text-[11px] text-amber-400">{item.reason}</div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+                  Derniers QCM & examens
+                </div>
+                <div className="space-y-1.5">
+                  {competencies.recentQuizAttempts.slice(0, 4).map((a) => (
+                    <Link
+                      key={a.id}
+                      to={`/academy/lesson/${a.lessonSlug}`}
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs"
+                    >
+                      <span className="text-primary truncate pr-2">{a.lessonTitle}</span>
+                      <span className={`font-mono-num font-semibold shrink-0 ${a.passed ? 'text-emerald-400' : 'text-red-400'}`}>
+                        {a.score}%
+                      </span>
+                    </Link>
+                  ))}
+                  {competencies.recentExamAttempts.slice(0, 2).map((e) => (
+                    <Link
+                      key={e.id}
+                      to={`/academy/module/${e.moduleSlug}`}
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs"
+                    >
+                      <span className="text-primary truncate pr-2">Examen · {e.moduleTitle}</span>
+                      <span className={`font-mono-num font-semibold shrink-0 ${e.passed ? 'text-emerald-400' : 'text-red-400'}`}>
+                        {e.score}%
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
 
 export function PathsPage() {
-  const { profile } = useAuth();
   const [modules, setModules] = useState<ModuleListItem[]>([]);
 
   useEffect(() => {
     void apiFetch<ModuleListItem[]>('/academy/modules').then(setModules).catch(() => {});
   }, []);
 
-  const tracks = [
-    {
-      id: 'debutant',
-      title: 'Parcours Débutant — Construire des fondations solides',
-      modules: modules.filter((m) => m.level === 'debutant'),
-      desc: 'Comprendre les marchés financiers, leurs acteurs, le vocabulaire réel (spread, pip, lot, slippage) et maîtriser la lecture des chandeliers et tendances.',
-    },
-    {
-      id: 'intermediaire',
-      title: 'Parcours Intermédiaire — Analyser, gérer le risque et structurer ses stratégies',
-      modules: modules.filter((m) => m.level === 'intermediaire'),
-      desc: 'Devenir autonome sur supports/résistances, figures chartistes, 13 indicateurs, macroéconomie, Money Management, 15 stratégies et psychologie.',
-    },
-    {
-      id: 'avance',
-      title: 'Parcours Avancé — Validation statistique & microstructure',
-      modules: modules.filter((m) => m.level === 'avance'),
-      desc: 'Maîtriser le backtesting scientifique sans curve fitting, la validation Walk-Forward, le carnet d’ordres et l’allocation par risque.',
-    },
-  ];
+  const descriptions: Record<AcademyTrackLevel, string> = {
+    debutant_absolu: 'Bases indispensables, mécanismes d’exécution, spread, ordres et découverte de tous les marchés (Forex, actions, BRVM/UEMOA, matières premières, crypto).',
+    debutant_confirme: 'Lecture fluide des graphiques OHLC, chandeliers japonais, multi-timeframe, tendances et confirmation par les volumes.',
+    intermediaire: 'Analyse technique complète (Ichimoku, VWAP, Fibonacci, Price Action), macroéconomie et maîtrise mathématique du Money Management.',
+    intermediaire_avance: 'Stratégies directionnelles et de retour à la moyenne, séances mondiales, SMC critique, psychologie et plan de trading.',
+    avance: 'Backtesting scientifique, métriques ajustées au risque (Sharpe, Sortino, Calmar), Walk-Forward, Monte Carlo et lutte contre le curve fitting.',
+    expert: 'Microstructure électronique, Order Flow, Volume/Market Profile, algorithmique, arbitrage, market making et portefeuille quantitatif.',
+  };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6 pb-10">
       <div className="panel rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Compass className="w-6 h-6 text-blue-400" />
-            <span>Parcours d’apprentissage structurés</span>
+            <span>Progression en 6 niveaux</span>
           </h1>
           <p className="text-xs text-secondary mt-1">
-            Suivez l’ordre recommandé selon votre profil ou refaites le questionnaire de positionnement à tout moment.
+            Chaque notion est introduite avant d’être réutilisée dans les niveaux supérieurs.
           </p>
         </div>
         <Link
           to="/onboarding"
-          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0"
+          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0 whitespace-nowrap"
         >
-          Refaire le questionnaire
+          Refaire le positionnement
         </Link>
       </div>
 
-      {tracks.map((tr) => {
-        const isRecommended = profile?.recommendedTrack === tr.id;
+      {TRACK_LEVEL_ORDER.map((lv) => {
+        const mods = modules.filter((m) => m.meta?.trackLevel === lv.key);
         return (
-          <div
-            key={tr.id}
-            className={`panel rounded-xl p-5 space-y-4 ${isRecommended ? 'border-blue-500/60 ring-1 ring-blue-500/30' : ''}`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold">{tr.title}</h2>
-              {isRecommended && (
-                <span className="px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40 text-xs font-semibold">
-                  Recommandé pour votre profil
-                </span>
-              )}
+          <div key={lv.key} className="panel rounded-xl p-5 space-y-4">
+            <div>
+              <h2 className="text-lg font-bold text-primary">Niveau {lv.label}</h2>
+              <p className="text-xs text-secondary mt-1 leading-relaxed">{descriptions[lv.key]}</p>
             </div>
-            <p className="text-xs text-secondary">{tr.desc}</p>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {tr.modules.map((m) => (
+            <div className="grid sm:grid-cols-2 gap-3">
+              {mods.map((m) => (
                 <Link
                   key={m.id}
                   to={`/academy/module/${m.slug}`}
-                  className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-blue-500/40 text-xs space-y-1.5"
+                  className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-blue-500/40 text-xs space-y-1.5"
                 >
-                  <div className="font-mono-num text-blue-400 font-bold">Module {m.moduleNumber}</div>
-                  <div className="font-semibold text-primary">{m.title}</div>
+                  <div className="font-mono-num text-blue-400 font-bold">
+                    Module {m.moduleNumber} · {m.chaptersCount ?? 1} chapitres
+                  </div>
+                  <div className="font-semibold text-sm text-primary">{m.title}</div>
                   <div className="text-muted">
-                    {m.completedLessonsCount}/{m.lessonsCount} leçons terminées
+                    {m.masteredLessonsCount ?? m.completedLessonsCount}/{m.lessonsCount} leçons maîtrisées · ~{m.estimatedMinutes} min
                   </div>
                 </Link>
               ))}
@@ -234,37 +477,40 @@ export function PathsPage() {
   );
 }
 
+interface ModuleDetailResponse {
+  module: AcademyModule;
+  lessons: Array<{
+    id: string;
+    lessonNumber: number;
+    chapterNumber: number;
+    chapterTitle: string;
+    slug: string;
+    title: string;
+    summary: string;
+    estimatedMinutes: number;
+    exercisesCount: number;
+    quizCount: number;
+    completed: boolean;
+    readingPct: number;
+    isFavorite: boolean;
+    quizScore: number | null;
+    exercisesPassedCount: number;
+    masteryStatus: LessonMasteryStatus;
+  }>;
+  exam: { id: string; title: string; passScore: number } | null;
+}
+
 export function ModuleDetailPage() {
   const { slug } = useParams();
   const { user } = useAuth();
-  const [data, setData] = useState<{
-    module: AcademyModule;
-    lessons: Array<{
-      id: string;
-      lessonNumber: number;
-      slug: string;
-      title: string;
-      summary: string;
-      estimatedMinutes: number;
-      completed: boolean;
-      isFavorite: boolean;
-      quizScore: number | null;
-    }>;
-    exam: { id: string; title: string; passScore: number } | null;
-  } | null>(null);
-
+  const [data, setData] = useState<ModuleDetailResponse | null>(null);
   const [examData, setExamData] = useState<{
     id: string;
     title: string;
     passScore: number;
-    questions: Array<{
-      id: string;
-      prompt: string;
-      answers: Array<{ id: string; label: string }>;
-    }>;
+    questions: Array<{ id: string; prompt: string; answers: Array<{ id: string; label: string }> }>;
     bestAttempt?: { score: number; passed: number } | null;
   } | null>(null);
-
   const [showExam, setShowExam] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [examResult, setExamResult] = useState<{
@@ -282,7 +528,7 @@ export function ModuleDetailPage() {
 
   useEffect(() => {
     if (!slug) return;
-    void apiFetch<typeof data>(`/academy/modules/${slug}`).then((d) => {
+    void apiFetch<ModuleDetailResponse>(`/academy/modules/${slug}`).then((d) => {
       setData(d);
       if (d?.module?.id) {
         void apiFetch<typeof examData>(`/academy/modules/${d.module.id}/exam`).then(setExamData).catch(() => {});
@@ -301,79 +547,221 @@ export function ModuleDetailPage() {
 
   if (!data) return <div className="p-6 text-sm text-secondary">Chargement du module…</div>;
 
-  const done = data.lessons.filter((l) => l.completed).length;
-  const pct = data.lessons.length > 0 ? Math.round((done / data.lessons.length) * 100) : 0;
+  const meta = data.module.meta;
+  const masteredCount = data.lessons.filter((l) => l.masteryStatus === 'maitrise').length;
+  const pct = data.lessons.length > 0 ? Math.round((masteredCount / data.lessons.length) * 100) : 0;
+
+  const chapters = data.lessons.reduce<Array<{ number: number; title: string; description: string; items: ModuleDetailResponse['lessons'] }>>(
+    (acc, les) => {
+      const chNum = les.chapterNumber || 1;
+      let group = acc.find((g) => g.number === chNum);
+      if (!group) {
+        const metaCh = meta?.chapters?.find((c) => c.number === chNum);
+        group = {
+          number: chNum,
+          title: metaCh?.title || les.chapterTitle || `Chapitre ${chNum}`,
+          description: metaCh?.description || '',
+          items: [],
+        };
+        acc.push(group);
+      }
+      group.items.push(les);
+      return acc;
+    },
+    [],
+  );
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6 pb-12">
       <Link to="/academy" className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:underline">
         <ArrowLeft className="w-3.5 h-3.5" /> Retour à l’Académie
       </Link>
 
-      <div className="panel rounded-2xl p-6 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-mono-num font-bold text-blue-400">MODULE {data.module.moduleNumber}</span>
-          <span className="text-xs text-secondary font-mono-num">
-            {done}/{data.lessons.length} leçons ({pct}%)
+      {/* Module presentation */}
+      <div className="panel rounded-2xl p-6 sm:p-8 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-mono-num font-bold text-blue-400">
+            MODULE {data.module.moduleNumber} · {meta?.trackLevelLabel || data.module.level}
+          </span>
+          <span className="text-secondary font-mono-num">
+            {masteredCount}/{data.lessons.length} maîtrisées ({pct}%) · ~{data.module.estimatedMinutes} min
           </span>
         </div>
-        <h1 className="text-2xl font-bold">{data.module.title}</h1>
-        <p className="text-sm text-blue-300">{data.module.subtitle}</p>
-        <p className="text-xs text-secondary leading-relaxed">{data.module.description}</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-primary">{data.module.title}</h1>
+        <p className="text-sm text-blue-400 font-medium">{data.module.subtitle}</p>
+        <p className="text-sm text-secondary leading-relaxed">{data.module.description}</p>
         <div className="h-2 rounded-full bg-[var(--bg-app)] overflow-hidden">
           <div className="h-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
         </div>
+
+        {meta?.introduction && meta.introduction.length > 0 && (
+          <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2 text-sm text-secondary leading-relaxed">
+            <div className="text-xs font-semibold uppercase tracking-wider text-primary">Introduction du manuel</div>
+            {meta.introduction.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        )}
+
+        {(meta?.objectives?.length || meta?.prerequisites?.length) && (
+          <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--border-subtle)] text-xs">
+            {meta?.objectives && meta.objectives.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="font-semibold text-primary">Objectifs pédagogiques</div>
+                <ul className="space-y-1 text-secondary">
+                  {meta.objectives.map((o, i) => <li key={i}>• {o}</li>)}
+                </ul>
+              </div>
+            )}
+            {meta?.prerequisites && meta.prerequisites.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="font-semibold text-primary">Prérequis</div>
+                <ul className="space-y-1 text-secondary">
+                  {meta.prerequisites.map((p, i) => <li key={i}>• {p}</li>)}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="space-y-3">
-        <h2 className="text-base font-bold">Leçons du module</h2>
-        {data.lessons.map((l) => (
-          <Link
-            key={l.id}
-            to={`/academy/lesson/${l.slug}`}
-            className="panel rounded-xl p-4 hover:border-blue-500/50 transition flex items-center justify-between gap-4"
-          >
-            <div className="flex items-start gap-3">
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
-                  l.completed ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-500/15 text-blue-400'
-                }`}
-              >
-                {l.completed ? <CheckCircle2 className="w-4 h-4" /> : l.lessonNumber}
-              </div>
-              <div>
-                <div className="font-semibold text-sm flex items-center gap-2">
-                  <span>{l.title}</span>
-                  {l.isFavorite && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />}
-                </div>
-                <p className="text-xs text-secondary mt-0.5">{l.summary}</p>
-                <div className="flex items-center gap-3 mt-1.5 text-[11px] text-muted">
-                  <span>~{l.estimatedMinutes} min</span>
-                  {l.quizScore !== null && <span className="text-emerald-400">Quiz : {l.quizScore}%</span>}
-                </div>
-              </div>
+      {/* Chapters & Lessons Table of Contents */}
+      <div className="space-y-5">
+        <h2 className="text-lg font-bold text-primary">Sommaire complet par chapitres</h2>
+        {chapters.map((ch) => (
+          <div key={ch.number} className="panel rounded-xl p-5 space-y-3">
+            <div>
+              <div className="text-xs font-mono-num font-bold text-blue-400">CHAPITRE {ch.number}</div>
+              <h3 className="text-base font-bold text-primary">{ch.title}</h3>
+              {ch.description && <p className="text-xs text-secondary mt-0.5">{ch.description}</p>}
             </div>
-            <ArrowRight className="w-4 h-4 text-muted shrink-0" />
-          </Link>
+
+            <div className="space-y-2">
+              {ch.items.map((l) => {
+                const status = MASTERY_META[l.masteryStatus ?? 'non_commence'];
+                return (
+                  <Link
+                    key={l.id}
+                    to={`/academy/lesson/${l.slug}`}
+                    className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-blue-500/50 transition flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+                          l.masteryStatus === 'maitrise'
+                            ? 'bg-emerald-500/20 text-emerald-400'
+                            : 'bg-blue-500/15 text-blue-400'
+                        }`}
+                      >
+                        {l.masteryStatus === 'maitrise' ? <CheckCircle2 className="w-4 h-4" /> : l.lessonNumber}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm text-primary flex items-center gap-2">
+                          <span className="truncate">{l.title}</span>
+                          {l.isFavorite && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />}
+                        </div>
+                        <p className="text-xs text-secondary mt-0.5 line-clamp-1">{l.summary}</p>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] text-muted">
+                          <span>~{l.estimatedMinutes} min</span>
+                          <span>·</span>
+                          <span className={status.colorClass}>{status.label}</span>
+                          {l.quizScore !== null && (
+                            <>
+                              <span>·</span>
+                              <span className="font-mono-num">QCM {l.quizScore}%</span>
+                            </>
+                          )}
+                          {l.exercisesCount > 0 && (
+                            <>
+                              <span>·</span>
+                              <span className="font-mono-num">Ex. {l.exercisesPassedCount}/{l.exercisesCount}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted shrink-0" />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         ))}
       </div>
+
+      {/* Module Case Studies */}
+      {meta?.caseStudies && meta.caseStudies.length > 0 && (
+        <section className="panel rounded-xl p-6 space-y-4">
+          <h2 className="text-base font-bold text-primary">Études de cas du module</h2>
+          {meta.caseStudies.map((cs, i) => (
+            <div key={i} className="panel-elevated rounded-xl p-4 space-y-2 text-xs">
+              <div className="text-sm font-bold text-primary">{cs.title}</div>
+              <p className="text-secondary leading-relaxed">{cs.context}</p>
+              <ul className="space-y-0.5 font-mono-num text-muted">
+                {cs.data.map((d, di) => <li key={di}>• {d}</li>)}
+              </ul>
+              <p className="text-secondary leading-relaxed">
+                <strong className="text-primary">Analyse :</strong> {cs.analysis}
+              </p>
+              <p className="text-emerald-400 font-medium">À retenir : {cs.takeaway}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* General Summary & Resources */}
+      {(meta?.generalSummary?.length || meta?.resources?.length) && (
+        <div className="grid md:grid-cols-2 gap-4">
+          {meta?.generalSummary && meta.generalSummary.length > 0 && (
+            <section className="panel rounded-xl p-5 space-y-2.5">
+              <h2 className="text-sm font-bold text-primary">Résumé général du module</h2>
+              <ul className="space-y-1.5 text-xs text-secondary leading-relaxed">
+                {meta.generalSummary.map((s, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {meta?.resources && meta.resources.length > 0 && (
+            <section className="panel rounded-xl p-5 space-y-2.5">
+              <h2 className="text-sm font-bold text-primary flex items-center gap-1.5">
+                <BookOpen className="w-4 h-4 text-blue-400" /> Ressources complémentaires
+              </h2>
+              <ul className="space-y-2 text-xs">
+                {meta.resources.map((r, i) => (
+                  <li key={i} className="space-y-0.5">
+                    <div className="font-semibold text-primary">
+                      {r.title} {r.author ? `— ${r.author}` : ''} <span className="text-muted font-normal">({r.type})</span>
+                    </div>
+                    <div className="text-secondary">{r.description}</div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
 
       {/* Module Final Exam */}
       {examData && (
         <div className="panel rounded-2xl p-6 space-y-4 border-blue-500/30">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold flex items-center gap-2">
+              <h2 className="text-lg font-bold flex items-center gap-2 text-primary">
                 <Award className="w-5 h-5 text-amber-400" />
                 <span>{examData.title}</span>
               </h2>
               <p className="text-xs text-secondary mt-0.5">
-                Score requis : {examData.passScore}% — Les réponses incorrectes affichent une correction détaillée.
+                Score requis : {examData.passScore}% · Correction détaillée pour chaque question.
+                {examData.bestAttempt ? ` · Meilleur score : ${examData.bestAttempt.score}%` : ''}
               </p>
             </div>
             <button
               onClick={() => setShowExam((v) => !v)}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold"
+              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold whitespace-nowrap"
             >
               {showExam ? 'Masquer l’examen' : examData.bestAttempt?.passed ? 'Repasser l’examen' : 'Passer l’examen'}
             </button>
@@ -383,12 +771,12 @@ export function ModuleDetailPage() {
             <div className="space-y-4 pt-3 border-t border-[var(--border-subtle)]">
               {!user && (
                 <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
-                  Connectez-vous pour enregistrer votre réussite à l’examen et débloquer les badges.
+                  Connectez-vous pour enregistrer votre réussite à l’examen.
                 </div>
               )}
               {examData.questions.map((q, idx) => (
                 <div key={q.id} className="p-4 rounded-xl bg-[var(--bg-elevated)] space-y-2.5">
-                  <div className="text-sm font-semibold">
+                  <div className="text-sm font-semibold text-primary">
                     {idx + 1}. {q.prompt}
                   </div>
                   <div className="space-y-1.5">
@@ -397,8 +785,8 @@ export function ModuleDetailPage() {
                         key={a.id}
                         className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs ${
                           answers[q.id] === a.id
-                            ? 'border-blue-500 bg-blue-500/10'
-                            : 'border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]'
+                            ? 'border-blue-500 bg-blue-500/10 text-primary'
+                            : 'border-[var(--border-subtle)] text-secondary'
                         }`}
                       >
                         <input
@@ -435,11 +823,11 @@ export function ModuleDetailPage() {
                   </div>
                   {examResult.corrections.map((c) => (
                     <div key={c.questionId} className="p-3 rounded-xl bg-[var(--bg-app)] border border-[var(--border-subtle)] text-xs space-y-1">
-                      <div className="font-semibold flex items-center gap-2">
+                      <div className="font-semibold flex items-center gap-2 text-primary">
                         {c.isCorrect ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                         ) : (
-                          <XCircle className="w-4 h-4 text-red-400" />
+                          <XCircle className="w-4 h-4 text-red-400 shrink-0" />
                         )}
                         <span>{c.prompt}</span>
                       </div>
@@ -455,418 +843,6 @@ export function ModuleDetailPage() {
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-export function LessonReaderPage() {
-  const { slug } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
-
-  const [payload, setPayload] = useState<{
-    lesson: AcademyLesson;
-    module: { id: string; moduleNumber: number; slug: string; title: string };
-    navigation: {
-      prev: { slug: string; title: string } | null;
-      next: { slug: string; title: string } | null;
-      totalInModule: number;
-      currentIndex: number;
-    };
-    progress: LessonProgress | null;
-  } | null>(null);
-
-  const [notes, setNotes] = useState('');
-  const [notesSavedMsg, setNotesSavedMsg] = useState('');
-  const [exerciseInputs, setExerciseInputs] = useState<Record<string, string>>({});
-  const [exerciseFeedback, setExerciseFeedback] = useState<Record<string, { ok: boolean; msg: string }>>({});
-  const [quizChoices, setQuizChoices] = useState<Record<string, number>>({});
-  const [quizSubmitted, setQuizSubmitted] = useState(false);
-
-  useEffect(() => {
-    if (!slug) return;
-    setQuizSubmitted(false);
-    setQuizChoices({});
-    setExerciseFeedback({});
-    void apiFetch<typeof payload>(`/academy/lessons/${slug}`).then((d) => {
-      setPayload(d);
-      setNotes(d?.progress?.notes || '');
-    });
-  }, [slug]);
-
-  // Auto-track reading time every 30s if logged in
-  useEffect(() => {
-    if (!user || !payload?.lesson?.id) return;
-    const timer = window.setInterval(() => {
-      void apiFetch(`/academy/lessons/${payload.lesson.id}/progress`, {
-        method: 'PUT',
-        body: JSON.stringify({ addSeconds: 30 }),
-      }).catch(() => {});
-    }, 30_000);
-    return () => window.clearInterval(timer);
-  }, [user, payload?.lesson?.id]);
-
-  const saveProgress = async (patch: Record<string, unknown>) => {
-    if (!user || !payload?.lesson?.id) return;
-    const updated = await apiFetch<LessonProgress>(`/academy/lessons/${payload.lesson.id}/progress`, {
-      method: 'PUT',
-      body: JSON.stringify(patch),
-    });
-    setPayload((prev) => (prev ? { ...prev, progress: updated } : prev));
-  };
-
-  const handleSaveNotes = async () => {
-    await saveProgress({ notes });
-    setNotesSavedMsg('Notes sauvegardées');
-    setTimeout(() => setNotesSavedMsg(''), 2500);
-  };
-
-  if (!payload) return <div className="p-6 text-sm text-secondary">Chargement du cours…</div>;
-
-  const { lesson, module, navigation, progress } = payload;
-  const c = lesson.content;
-  const modPct = Math.round((navigation.currentIndex / Math.max(1, navigation.totalInModule)) * 100);
-
-  const submitLessonQuiz = async () => {
-    setQuizSubmitted(true);
-    if (c.quiz.length > 0 && user) {
-      const okCount = c.quiz.filter((q) => quizChoices[q.id] === q.correctIndex).length;
-      const score = Math.round((okCount / c.quiz.length) * 100);
-      await saveProgress({ quizScore: score, completed: score >= 70 ? true : undefined });
-    }
-  };
-
-  return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      {/* Header & Module Progress Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to={`/academy/module/${module.slug}`} className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:underline">
-          <ArrowLeft className="w-3.5 h-3.5" /> Module {module.moduleNumber} : {module.title}
-        </Link>
-
-        <div className="flex items-center gap-2">
-          {user && (
-            <>
-              <button
-                onClick={() => void saveProgress({ isFavorite: !progress?.isFavorite })}
-                className={`px-3 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 ${
-                  progress?.isFavorite
-                    ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                    : 'panel text-secondary hover:text-primary'
-                }`}
-              >
-                <Star className={`w-3.5 h-3.5 ${progress?.isFavorite ? 'fill-amber-400' : ''}`} />
-                <span>{progress?.isFavorite ? 'Dans vos favoris' : 'Ajouter aux favoris'}</span>
-              </button>
-
-              <button
-                onClick={() => void saveProgress({ completed: true })}
-                disabled={progress?.completed}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                  progress?.completed
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-default'
-                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                }`}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{progress?.completed ? 'Leçon terminée ✓' : 'Marquer comme terminée'}</span>
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="panel rounded-2xl p-6 space-y-3">
-        <div className="flex items-center justify-between text-xs text-secondary">
-          <span className="font-mono-num font-bold text-blue-400">
-            MODULE {module.moduleNumber} • LEÇON {lesson.lessonNumber}
-          </span>
-          <span>
-            Étape {navigation.currentIndex} / {navigation.totalInModule} (~{lesson.estimatedMinutes} min)
-          </span>
-        </div>
-        <h1 className="text-2xl font-bold">{lesson.title}</h1>
-        <p className="text-sm text-secondary">{lesson.summary}</p>
-        <div className="h-1.5 rounded-full bg-[var(--bg-app)] overflow-hidden">
-          <div className="h-full bg-blue-500" style={{ width: `${modPct}%` }} />
-        </div>
-      </div>
-
-      {/* 1. Définition */}
-      <section className="panel rounded-xl p-6 space-y-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-blue-400">1. Définition</h2>
-        <p className="text-sm leading-relaxed">{c.definition}</p>
-      </section>
-
-      {/* 2. Explication approfondie */}
-      <section className="panel rounded-xl p-6 space-y-3">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-blue-400">2. Explication approfondie</h2>
-        <div className="space-y-3 text-sm text-secondary leading-relaxed">
-          {c.deepDive.map((para, i) => (
-            <p key={i}>{para}</p>
-          ))}
-        </div>
-      </section>
-
-      {/* 3. Illustration graphique */}
-      <LessonIllustrationChart illustration={lesson.illustration} />
-
-      {/* 4. Exemple concret */}
-      <section className="panel rounded-xl p-6 space-y-3 border-emerald-500/25">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400">
-          3. Exemple concret — {c.concreteExample.title}
-        </h2>
-        <p className="text-sm text-secondary">{c.concreteExample.scenario}</p>
-        <ul className="space-y-1.5 text-xs font-mono-num bg-[var(--bg-app)] p-4 rounded-xl border border-[var(--border-subtle)]">
-          {c.concreteExample.calculations.map((line, i) => (
-            <li key={i}>• {line}</li>
-          ))}
-        </ul>
-        <p className="text-xs font-medium text-emerald-300">{c.concreteExample.outcome}</p>
-      </section>
-
-      {/* 5. Situation pratique & Erreurs fréquentes */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <section className="panel rounded-xl p-5 space-y-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-blue-400">4. Situation pratique</h2>
-          <p className="text-xs text-secondary leading-relaxed">{c.practicalSituation}</p>
-        </section>
-
-        <section className="panel rounded-xl p-5 space-y-2 border-red-500/25">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-red-400 flex items-center gap-1.5">
-            <AlertCircle className="w-4 h-4" /> 5. Erreurs fréquentes à éviter
-          </h2>
-          <ul className="space-y-1.5 text-xs text-secondary">
-            {c.commonMistakes.map((err, i) => (
-              <li key={i}>• {err}</li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      {/* 6. Exercices interactifs */}
-      {c.exercises.length > 0 && (
-        <section className="panel rounded-xl p-6 space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-amber-400">6. Exercice interactif</h2>
-          {c.exercises.map((ex) => (
-            <div key={ex.id} className="p-4 rounded-xl bg-[var(--bg-elevated)] space-y-3">
-              <div className="font-semibold text-sm">{ex.title}</div>
-              <p className="text-xs text-secondary">{ex.prompt}</p>
-
-              {ex.type === 'calculation' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="number"
-                    step="any"
-                    value={exerciseInputs[ex.id] ?? ''}
-                    onChange={(e) => setExerciseInputs((p) => ({ ...p, [ex.id]: e.target.value }))}
-                    placeholder={`Réponse (${ex.unit || 'valeur'})`}
-                    className="bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-sm font-mono-num w-44"
-                  />
-                  <button
-                    onClick={() => {
-                      const val = Number(exerciseInputs[ex.id]);
-                      const target = ex.expectedNumber ?? 0;
-                      const tol = Math.max(0.01, (Math.abs(target) * (ex.tolerancePct ?? 5)) / 100);
-                      const ok = Number.isFinite(val) && Math.abs(val - target) <= tol;
-                      setExerciseFeedback((p) => ({
-                        ...p,
-                        [ex.id]: {
-                          ok,
-                          msg: ok ? `Exact ! ${ex.explanation}` : `Résultat attendu autour de ${target} ${ex.unit || ''}. ${ex.explanation}`,
-                        },
-                      }));
-                    }}
-                    className="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold"
-                  >
-                    Vérifier
-                  </button>
-                </div>
-              )}
-
-              {ex.type === 'scenario_choice' && ex.options && (
-                <div className="space-y-2">
-                  {ex.options.map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() =>
-                        setExerciseFeedback((p) => ({
-                          ...p,
-                          [ex.id]: { ok: opt.isCorrect, msg: opt.explanation },
-                        }))
-                      }
-                      className="w-full text-left p-2.5 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] hover:border-blue-500/50 text-xs"
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {exerciseFeedback[ex.id] && (
-                <div
-                  className={`p-3 rounded-lg text-xs border ${
-                    exerciseFeedback[ex.id].ok
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                      : 'bg-red-500/15 border-red-500/30 text-red-300'
-                  }`}
-                >
-                  {exerciseFeedback[ex.id].msg}
-                </div>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
-
-      {/* 7. Quiz de validation */}
-      {c.quiz.length > 0 && (
-        <section className="panel rounded-xl p-6 space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-purple-400">7. Quiz de validation</h2>
-          {c.quiz.map((q) => (
-            <div key={q.id} className="space-y-2">
-              <div className="text-sm font-semibold">{q.question}</div>
-              <div className="space-y-1.5">
-                {q.options.map((opt, idx) => (
-                  <label
-                    key={idx}
-                    className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs ${
-                      quizChoices[q.id] === idx
-                        ? 'border-blue-500 bg-blue-500/10'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={q.id}
-                      checked={quizChoices[q.id] === idx}
-                      onChange={() => setQuizChoices((p) => ({ ...p, [q.id]: idx }))}
-                    />
-                    <span>{opt}</span>
-                  </label>
-                ))}
-              </div>
-              {quizSubmitted && (
-                <div
-                  className={`p-3 rounded-lg text-xs border ${
-                    quizChoices[q.id] === q.correctIndex
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                      : 'bg-red-500/15 border-red-500/30 text-red-300'
-                  }`}
-                >
-                  {quizChoices[q.id] === q.correctIndex ? 'Bonne réponse ! ' : `Incorrect. Réponse correcte : « ${q.options[q.correctIndex]} ». `}
-                  {q.explanation}
-                </div>
-              )}
-            </div>
-          ))}
-          <button
-            onClick={() => void submitLessonQuiz()}
-            className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold"
-          >
-            Valider le quiz de leçon
-          </button>
-        </section>
-      )}
-
-      {/* 8. Résumé & 9. Application directe dans le simulateur */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <section className="panel rounded-xl p-5 space-y-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-blue-400">8. À retenir (Résumé)</h2>
-          <ul className="space-y-1.5 text-xs text-secondary">
-            {c.summary.map((s, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span>{s}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="panel rounded-xl p-5 space-y-3 border-emerald-500/30 bg-emerald-500/5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-            <Target className="w-4 h-4" /> 9. Application dans le simulateur
-          </h2>
-          <p className="text-xs text-secondary">{c.simulatorApplication.objective}</p>
-          <ul className="space-y-1 text-xs text-secondary">
-            {c.simulatorApplication.checklist.map((item, i) => (
-              <li key={i}>• {item}</li>
-            ))}
-          </ul>
-          <button
-            onClick={() => {
-              const ex = c.simulatorApplication.guidedExerciseId || lesson.simulatorExerciseId;
-              navigate(
-                `/terminal?symbol=${c.simulatorApplication.symbol}&tf=${c.simulatorApplication.timeframe}${
-                  ex ? `&exercise=${ex}` : ''
-                }`,
-              );
-            }}
-            className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2"
-          >
-            <CandlestickChart className="w-4 h-4" />
-            <span>Ouvrir le Simulateur sur {c.simulatorApplication.symbol}</span>
-          </button>
-        </section>
-      </div>
-
-      {/* Personal Notes */}
-      {user && (
-        <section className="panel rounded-xl p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold flex items-center gap-1.5">
-              <BookOpen className="w-4 h-4 text-blue-400" /> Mes notes personnelles sur ce cours
-            </h2>
-            {notesSavedMsg && <span className="text-xs text-emerald-400">{notesSavedMsg}</span>}
-          </div>
-          <textarea
-            rows={3}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Notez vos observations, règles ou points à revoir…"
-            className="w-full bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs outline-none focus:border-blue-500"
-          />
-          <button
-            onClick={() => void handleSaveNotes()}
-            className="px-4 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-blue-500 text-xs font-medium"
-          >
-            Enregistrer mes notes
-          </button>
-        </section>
-      )}
-
-      {/* Prev / Next Navigation */}
-      <div className="flex items-center justify-between pt-2">
-        {navigation.prev ? (
-          <Link
-            to={`/academy/lesson/${navigation.prev.slug}`}
-            className="px-4 py-2 rounded-xl panel hover:border-blue-500 text-xs font-semibold flex items-center gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Précédent : {navigation.prev.title.slice(0, 35)}…</span>
-          </Link>
-        ) : (
-          <div />
-        )}
-
-        {navigation.next ? (
-          <Link
-            to={`/academy/lesson/${navigation.next.slug}`}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-2"
-          >
-            <span>Suivant : {navigation.next.title.slice(0, 35)}…</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        ) : (
-          <Link
-            to={`/academy/module/${module.slug}`}
-            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-2"
-          >
-            <Play className="w-4 h-4" />
-            <span>Passer l’examen du module</span>
-          </Link>
-        )}
-      </div>
     </div>
   );
 }
@@ -893,14 +869,14 @@ export function TechnicalAnalysisPage() {
         <div>
           <h1 className="text-2xl font-bold">Centre d’Analyse Technique</h1>
           <p className="text-xs text-secondary mt-1">
-            Fiches de référence des 13 indicateurs intégrés au terminal et accès direct aux cours du Module 4.
+            Fiches de référence des indicateurs intégrés au terminal et accès direct aux cours du Module 4.
           </p>
         </div>
         <div className="flex gap-2">
-          <Link to="/academy/module/module-4-analyse-technique" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">
+          <Link to="/academy/module/module-4-analyse-technique" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold whitespace-nowrap">
             Cours Module 4
           </Link>
-          <Link to="/terminal" className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">
+          <Link to="/terminal" className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold whitespace-nowrap">
             Tester sur le Terminal
           </Link>
         </div>
@@ -909,9 +885,9 @@ export function TechnicalAnalysisPage() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {indicatorsRef.map((ind) => (
           <div key={ind.name} className="panel rounded-xl p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-sm">{ind.name}</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/15 text-blue-300">{ind.cat}</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-sm text-primary">{ind.name}</span>
+              <span className="text-[11px] text-blue-400 shrink-0">{ind.cat}</span>
             </div>
             <p className="text-xs text-secondary leading-relaxed">{ind.desc}</p>
           </div>
@@ -933,11 +909,11 @@ export function StrategiesPage() {
     { name: 'Trading de retournement', horizon: 'Moyen terme', market: 'Double sommet/creux + divergence', lesson: 'strategies-range-retournement-sr-rsi-actualites' },
     { name: 'Trading de range', horizon: 'Court / Moyen terme', market: 'ADX < 20, bornes horizontales nettes', lesson: 'strategies-range-retournement-sr-rsi-actualites', bt: 'rsi_reversion' },
     { name: 'Supports et résistances', horizon: 'Tous horizons', market: 'Zones institutionnelles majeures', lesson: 'supports-et-resistances', bt: 'sr_breakout' },
-    { name: 'Moyennes mobiles (SMA/EMA)', horizon: 'Swing / Intraday', market: 'Tendance directionnelle', lesson: 'breakout-trading', bt: 'sma_cross' },
-    { name: 'Stratégie RSI', horizon: 'Range / Divergences', market: 'Excès <30 / >70 ou médiane 50', lesson: 'strategies-range-retournement-sr-rsi-actualites', bt: 'rsi_reversion' },
-    { name: 'Stratégie MACD', horizon: 'Momentum tendanciel', market: 'Croisements + histogramme', lesson: 'breakout-trading', bt: 'macd_momentum' },
-    { name: 'Trading sur cassures', horizon: 'Intraday / Swing', market: 'Clôture hors zone avec volume', lesson: 'breakout-trading', bt: 'sr_breakout' },
-    { name: 'Trading sur actualités', horizon: 'Événementiel (CPI/Fed/NFP)', market: 'Post-publication après stabilisation', lesson: 'strategies-range-retournement-sr-rsi-actualites' },
+    { name: 'Momentum', horizon: 'Intraday / Swing', market: 'Catalyse macro ou cassure franche', lesson: 'strategies-range-retournement-sr-rsi-actualites', bt: 'macd_momentum' },
+    { name: 'Mean reversion', horizon: 'Range / Calme', market: 'Écarts extrêmes vers moyenne médiane', lesson: 'strategies-range-retournement-sr-rsi-actualites', bt: 'rsi_reversion' },
+    { name: 'Trading de sessions', horizon: 'Intraday', market: 'Londres & chevauchement NY', lesson: 'trading-de-sessions-et-volatilite' },
+    { name: 'Volatilité (Squeeze)', horizon: 'Swing / Intraday', market: 'Transition compression → expansion', lesson: 'trading-de-sessions-et-volatilite', bt: 'bollinger_breakout' },
+    { name: 'Smart Money Concepts (SMC)', horizon: 'Intraday / Swing', market: 'Liquidité, BOS, CHoCH, FVG (critique)', lesson: 'smart-money-concepts-et-limites' },
   ];
 
   return (
@@ -949,7 +925,7 @@ export function StrategiesPage() {
             Chaque approche est étudiée dans le Module 7 et testable scientifiquement dans le module Backtesting.
           </p>
         </div>
-        <Link to="/backtesting" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">
+        <Link to="/backtesting" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold whitespace-nowrap">
           Ouvrir le Backtester
         </Link>
       </div>
@@ -958,7 +934,7 @@ export function StrategiesPage() {
         {strategies.map((s) => (
           <div key={s.name} className="panel rounded-xl p-4 flex flex-col justify-between gap-3">
             <div className="space-y-1.5">
-              <div className="font-bold text-sm">{s.name}</div>
+              <div className="font-bold text-sm text-primary">{s.name}</div>
               <div className="text-[11px] text-blue-400">Horizon : {s.horizon}</div>
               <p className="text-xs text-secondary">Conditions optimales : {s.market}</p>
             </div>

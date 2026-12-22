@@ -1,4 +1,9 @@
-import type { LessonContent, LessonIllustration } from '@meridian/shared';
+import type {
+  AcademyModuleMeta,
+  AcademyTrackLevel,
+  LessonContent,
+  LessonIllustration,
+} from '@meridian/shared';
 
 export interface SeedQuestion {
   prompt: string;
@@ -8,6 +13,9 @@ export interface SeedQuestion {
 
 export interface SeedLesson {
   lessonNumber: number;
+  chapterNumber?: number;
+  chapterTitle?: string;
+  difficultyLevel?: AcademyTrackLevel;
   slug: string;
   title: string;
   summary: string;
@@ -25,6 +33,7 @@ export interface SeedModule {
   description: string;
   level: 'debutant' | 'intermediaire' | 'avance';
   estimatedMinutes: number;
+  meta?: AcademyModuleMeta;
   lessons: SeedLesson[];
   examTitle: string;
   examPassScore: number;

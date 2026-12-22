@@ -202,13 +202,92 @@ export interface TransactionRecord {
   isReplay: boolean;
 }
 
+export type AcademyTrackLevel =
+  | 'debutant_absolu'
+  | 'debutant_confirme'
+  | 'intermediaire'
+  | 'intermediaire_avance'
+  | 'avance'
+  | 'expert';
+
+export type LessonMasteryStatus =
+  | 'non_commence'
+  | 'en_cours'
+  | 'a_revoir'
+  | 'en_bonne_voie'
+  | 'maitrise';
+
 export interface LessonIllustration {
-  type: 'candlestick_pattern' | 'support_resistance' | 'trend_channel' | 'indicator_overlay' | 'risk_reward' | 'orderbook' | 'macro_cycle';
+  type:
+    | 'candlestick_pattern'
+    | 'support_resistance'
+    | 'trend_channel'
+    | 'indicator_overlay'
+    | 'risk_reward'
+    | 'orderbook'
+    | 'macro_cycle'
+    | 'flow_diagram'
+    | 'distribution'
+    | 'profile';
   title: string;
   caption: string;
   candles: Array<{ label: string; o: number; h: number; l: number; c: number }>;
   levels?: Array<{ price: number; label: string; color: string; style?: 'solid' | 'dashed' }>;
   annotations?: Array<{ index: number; text: string; position: 'above' | 'below' }>;
+  steps?: Array<{ label: string; sublabel?: string; value?: string; tone?: 'neutral' | 'bull' | 'bear' | 'accent' | 'warn' }>;
+  bars?: Array<{ label: string; value: number; display?: string; tone?: 'neutral' | 'bull' | 'bear' | 'accent' | 'warn' }>;
+  bids?: Array<{ price: string; size: number }>;
+  asks?: Array<{ price: string; size: number }>;
+  series?: Array<{ label: string; values: number[]; color: string }>;
+  explanation?: string[];
+}
+
+export interface LessonFormula {
+  title: string;
+  expression: string;
+  variables: Array<{ symbol: string; meaning: string; unit?: string }>;
+  workedExample: string[];
+  interpretation: string;
+  pitfalls: string[];
+}
+
+export interface LessonTable {
+  title: string;
+  caption?: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface LessonWorkedExample {
+  title: string;
+  isFictional: boolean;
+  context: string;
+  steps: string[];
+  calculations?: string[];
+  conclusion: string;
+}
+
+export interface LessonMistakeItem {
+  mistake: string;
+  why: string;
+  consequence: string;
+  solution: string;
+}
+
+export interface LessonCaseStudy {
+  title: string;
+  isFictional: boolean;
+  context: string;
+  data: string[];
+  question: string;
+  options: string[];
+  expectedReasoning: string[];
+}
+
+export interface LessonComprehensionQuestion {
+  id: string;
+  question: string;
+  modelAnswer: string;
 }
 
 export interface LessonInteractiveExercise {
@@ -233,33 +312,96 @@ export interface LessonQuizItem {
   explanation: string;
 }
 
+export interface LessonHighlight {
+  id: string;
+  text: string;
+  color: 'amber' | 'emerald' | 'blue';
+  note?: string;
+  createdAt: string;
+}
+
 export interface LessonContent {
+  // Structured textbook metadata (Section A)
+  chapterNumber?: number;
+  chapterTitle?: string;
+  difficultyLabel?: string;
+  objectives?: string[];
+  prerequisites?: string[];
+  // Section B — Introduction approfondie
+  introduction?: string[];
+  // Section C — Définition et explication fondamentale
   definition: string;
+  fundamentalExplanation?: {
+    whatIsIt: string;
+    whyItExists: string;
+    howItWorks: string;
+    whenItApplies: string;
+    marketRole: string;
+  };
+  // Section D — Fonctionnement détaillé
   deepDive: string[];
+  detailedMechanism?: Array<{
+    step: number;
+    title: string;
+    explanation: string;
+    actors?: string;
+    consequence?: string;
+  }>;
+  // Section E — Illustrations & tableaux supplémentaires
+  additionalIllustrations?: LessonIllustration[];
+  tables?: LessonTable[];
+  // Section F — Exemples concrets
   concreteExample: {
     title: string;
     scenario: string;
     calculations: string[];
     outcome: string;
+    isFictional?: boolean;
   };
-  practicalSituation: string;
+  examples?: LessonWorkedExample[];
+  // Section G — Démonstration étape par étape
+  stepByStepDemo?: Array<{
+    step: number;
+    title: string;
+    detail: string;
+    decision: string;
+  }>;
+  // Section H — Calculs et formules
+  formulas?: LessonFormula[];
+  // Section I — Erreurs fréquentes
   commonMistakes: string[];
+  commonMistakesDetailed?: LessonMistakeItem[];
+  // Section J — Applications pratiques
+  practicalSituation: string;
+  practicalApplications?: string[];
+  // Section K — Étude de cas complète
+  caseStudy?: LessonCaseStudy;
+  // Section L — Résumé
+  summary: string[];
+  // Section M — Évaluation
+  comprehensionQuestions?: LessonComprehensionQuestion[];
   exercises: LessonInteractiveExercise[];
   quiz: LessonQuizItem[];
-  summary: string[];
+  // Simulator link & reliable sources
   simulatorApplication: {
     symbol: string;
     timeframe: Timeframe;
     objective: string;
     checklist: string[];
     guidedExerciseId?: string;
+    targetRoute?: string;
+    buttonLabel?: string;
   };
+  sources?: string[];
 }
 
 export interface AcademyLesson {
   id: string;
   moduleId: string;
   lessonNumber: number;
+  chapterNumber?: number;
+  chapterTitle?: string;
+  difficultyLevel?: AcademyTrackLevel;
   slug: string;
   title: string;
   summary: string;
@@ -270,6 +412,36 @@ export interface AcademyLesson {
   estimatedMinutes: number;
   sortOrder: number;
   published: boolean;
+}
+
+export interface AcademyModuleChapter {
+  number: number;
+  title: string;
+  description: string;
+  lessonSlugs: string[];
+}
+
+export interface AcademyModuleMeta {
+  trackLevel: AcademyTrackLevel;
+  trackLevelLabel: string;
+  introduction: string[];
+  objectives: string[];
+  prerequisites: string[];
+  chapters: AcademyModuleChapter[];
+  generalSummary: string[];
+  caseStudies: Array<{
+    title: string;
+    context: string;
+    data: string[];
+    analysis: string;
+    takeaway: string;
+  }>;
+  resources: Array<{
+    title: string;
+    type: 'livre' | 'institution' | 'documentation' | 'outil';
+    author?: string;
+    description: string;
+  }>;
 }
 
 export interface AcademyModule {
@@ -284,6 +456,7 @@ export interface AcademyModule {
   estimatedMinutes: number;
   sortOrder: number;
   published: boolean;
+  meta?: AcademyModuleMeta;
   lessonsCount?: number;
   completedLessonsCount?: number;
 }
@@ -321,8 +494,13 @@ export interface LessonProgress {
   isFavorite: boolean;
   notes: string;
   timeSpentSeconds: number;
+  readingPct: number;
   quizScore: number | null;
   quizAttempts: number;
+  highlights: LessonHighlight[];
+  exercisesPassed: Record<string, boolean>;
+  openAnswers: Record<string, string>;
+  masteryStatus?: LessonMasteryStatus;
   updatedAt: string;
 }
 

@@ -12,11 +12,12 @@
     "client"
   ],
   "scripts": {
-    "dev": "concurrently -n API,WEB -c cyan,green \"npm run dev -w server\" \"npm run dev -w client\"",
-    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
-    "start": "npm run start -w server",
+    "dev": "npm run build -w @meridian/shared && npm run build -w @meridian/client && tsx server/src/index.ts",
+    "build": "npm run build -w @meridian/shared && npm run build -w @meridian/server && npm run build -w @meridian/client && node -e \"import('node:fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('client/dist','dist',{recursive:true});})\"",
+    "start": "npm run start -w @meridian/server",
+    "lint": "npm run typecheck",
     "test": "vitest run",
-    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
+    "typecheck": "npm run typecheck -w @meridian/shared && npm run typecheck -w @meridian/server && npm run typecheck -w @meridian/client"
   },
   "dependencies": {
     "typescript": "^5.8.2"
