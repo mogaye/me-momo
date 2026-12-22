@@ -1,66 +1,51 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Activity,
   ArrowRight,
-  BarChart3,
-  Briefcase,
   CandlestickChart,
-  FlaskConical,
-  Globe,
   History,
   Server,
-  ShieldAlert,
-  Star,
 } from 'lucide-react';
 import type { AccountSummary, TradingAccount, TransactionRecord } from '@meridian/shared';
 import { useAuth } from '../contexts/AuthContext.js';
 import { useMarket, useQuote } from '../contexts/MarketContext.js';
 import { apiFetch } from '../lib/api.js';
+import { FreshnessLabel } from '../components/ui/Primitives.js';
 
 interface HealthPayload {
   status: string;
-  providers?: Record<string, string>;
-  marketFeed?: Record<string, unknown>;
+  providers?: Array<{ name: string; connected: boolean; latencyMs?: number }>;
 }
 
-function WatchRow({ symbol, name, decimals }: { symbol: string; name: string; decimals: number }) {
+function WatchTableRow({ symbol, name, decimals }: { symbol: string; name: string; decimals: number }) {
   const q = useQuote(symbol);
   const up = (q?.changePct24h ?? 0) >= 0;
   return (
-    <Link
-      to={`/simulator/terminal?symbol=${symbol}`}
-      className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] hover:border-emerald-500/40 transition text-xs"
-    >
-      <div className="min-w-0">
-        <div className="font-semibold text-primary flex items-center gap-1.5">
-          <span>{symbol}</span>
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              q?.freshness === 'REALTIME'
-                ? 'bg-emerald-400'
-                : q?.freshness === 'DELAYED'
-                  ? 'bg-amber-400'
-                  : 'bg-slate-600'
-            }`}
-          />
-        </div>
-        <div className="text-[10px] text-muted truncate">{name}</div>
-      </div>
-      <div className="text-right font-mono-num shrink-0">
-        {q && q.price > 0 ? (
-          <>
-            <div className="font-semibold text-primary">{q.price.toFixed(decimals)}</div>
-            <div className={`text-[10px] ${up ? 'text-emerald-400' : 'text-red-400'}`}>
-              {up ? '+' : ''}
-              {q.changePct24h.toFixed(2)}%
-            </div>
-          </>
-        ) : (
-          <span className="text-[10px] text-muted">—</span>
-        )}
-      </div>
-    </Link>
+    <tr className="hover:bg-[var(--bg-hover)]/45 ui-transition">
+      <td className="py-2.5 px-3">
+        <Link to={`/simulator/terminal?symbol=${symbol}`} className="font-semibold text-primary hover:text-emerald-400 ui-transition">
+          {symbol}
+        </Link>
+        <div className="text-[11px] text-muted truncate max-w-[160px]">{name}</div>
+      </td>
+      <td className="py-2.5 px-3 text-right font-mono-num text-primary">
+        {q && q.price > 0 ? q.price.toFixed(decimals) : '—'}
+      </td>
+      <td className={`py-2.5 px-3 text-right font-mono-num font-medium ${up ? 'text-emerald-400' : 'text-red-400'}`}>
+        {q && q.price > 0 ? `${up ? '+' : ''}${q.changePct24h.toFixed(2)}%` : '—'}
+      </td>
+      <td className="py-2.5 px-3 text-right hidden sm:table-cell">
+        <FreshnessLabel freshness={q?.freshness} />
+      </td>
+      <td className="py-2.5 px-3 text-right">
+        <Link
+          to={`/simulator/terminal?symbol=${symbol}`}
+          className="text-xs font-medium text-sky-400 hover:underline whitespace-nowrap"
+        >
+          Ouvrir
+        </Link>
+      </td>
+    </tr>
   );
 }
 
@@ -86,7 +71,7 @@ export function SimulatorHomePage() {
         if (active) {
           const [sum, txs, lists] = await Promise.all([
             apiFetch<AccountSummary>(`/trading/accounts/${active.id}/summary`),
-            apiFetch<TransactionRecord[]>(`/trading/transactions?accountId=${active.id}&limit=6&replay=false`),
+            apiFetch<TransactionRecord[]>(`/trading/transactions?accountId=${active.id}&limit=8&replay=false`),
             apiFetch<Array<{ symbols: string[]; isDefault: boolean }>>('/trading/watchlists'),
           ]);
           setSummary(sum);
@@ -104,157 +89,182 @@ export function SimulatorHomePage() {
     .map((s) => assets.find((a) => a.symbol === s))
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
 
-  const openSessions = clock?.sessions.filter((s) => s.isOpen) ?? [];
+  const exposureRatio =
+    summary && summary.equity > 0 ? (summary.marginUsed / summary.equity) * 100 : 0;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-8">
-      {/* Hero Launch Strip */}
-      <section className="panel rounded-xl p-5 lg:p-6 bg-gradient-to-br from-[#070d18] via-[#091220] to-[#061816] border border-[var(--border-strong)] flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1.5 max-w-2xl">
-          <div className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
-            Live Market • Capital 100 % Virtuel
+    <div className="max-w-[1360px] mx-auto space-y-6 pb-8">
+      {/* Editorial obsidian command banner with bespoke backdrop */}
+      <section className="relative rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-panel)]">
+        <img
+          src="/images/simulator-backdrop.jpg"
+          alt="Surface sombre institutionnelle"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover opacity-55"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-[#05070a]/95 via-[#05070a]/82 to-[#05070a]/45"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 px-6 py-7 lg:px-8 lg:py-9 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="text-xs font-medium text-emerald-400">
+              Capital virtuel · Flux de marché en direct
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white balance-text">
+              {user ? `Session de ${user.firstName}` : 'Trading Simulator'}
+            </h1>
+            <p className="text-sm text-slate-300 leading-relaxed max-w-xl">
+              Environnement d’exécution virtuel indépendant relié aux cotations réelles, au replay historique et au suivi de risque.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            {user ? `Bonjour ${user.firstName}, prêt pour votre session` : 'Trading Simulator Professionnel'}
-          </h1>
-          <p className="text-xs sm:text-sm text-secondary">
-            Environnement d’exécution virtuel indépendant connecté aux flux de marché en direct, au replay historique et à l’analyse quantitative de vos décisions.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap gap-2.5">
-          <Link
-            to="/simulator/terminal"
-            className="px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold tracking-wide flex items-center gap-2 shadow-lg shadow-emerald-600/20"
-          >
-            <CandlestickChart className="w-4 h-4" />
-            <span>OUVRIR LE TERMINAL DE TRADING</span>
-          </Link>
-          <Link
-            to="/simulator/replay"
-            className="px-4 py-3 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-xs font-semibold flex items-center gap-2"
-          >
-            <History className="w-4 h-4 text-sky-400" />
-            <span>Replay historique</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to="/simulator/terminal"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap ui-transition"
+            >
+              <CandlestickChart className="w-4 h-4" />
+              <span>Ouvrir le terminal</span>
+            </Link>
+            <Link
+              to="/simulator/replay"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs font-medium whitespace-nowrap ui-transition"
+            >
+              <History className="w-3.5 h-3.5 text-sky-400" />
+              <span>Replay historique</span>
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Account KPI Strip */}
+      {/* Single flat account equity ribbon (zero repetitive KPI boxes) */}
       {user && summary ? (
-        <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div className="panel rounded-xl p-4">
-            <div className="text-[10px] uppercase tracking-wider text-muted">Solde virtuel</div>
-            <div className="text-xl font-bold font-mono-num mt-1">
-              {summary.account.balance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {summary.account.baseCurrency}
+        <section className="border-y border-[var(--border-subtle)] bg-[var(--bg-panel)]/50 px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-y-4 gap-x-6">
+          <div>
+            <div className="text-[11px] text-muted">Solde</div>
+            <div className="font-mono-num text-lg font-semibold text-primary mt-0.5">
+              {summary.account.balance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="text-[10px] text-secondary mt-1">{summary.account.name}</div>
+            <div className="text-[10px] text-muted">{summary.account.baseCurrency} · {summary.account.name}</div>
           </div>
-          <div className="panel rounded-xl p-4">
-            <div className="text-[10px] uppercase tracking-wider text-muted">Équité</div>
-            <div className="text-xl font-bold font-mono-num mt-1 text-sky-400">
-              {summary.equity.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {summary.account.baseCurrency}
+          <div className="lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+            <div className="text-[11px] text-muted">Équité</div>
+            <div className="font-mono-num text-lg font-semibold text-sky-400 mt-0.5">
+              {summary.equity.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="text-[10px] text-secondary mt-1">
-              Levier 1:{summary.account.leverage}
-            </div>
+            <div className="text-[10px] text-muted">Levier 1:{summary.account.leverage}</div>
           </div>
-          <div className="panel rounded-xl p-4">
-            <div className="text-[10px] uppercase tracking-wider text-muted">Marge disponible</div>
-            <div className="text-xl font-bold font-mono-num mt-1">
+          <div className="lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+            <div className="text-[11px] text-muted">Marge libre</div>
+            <div className="font-mono-num text-lg font-semibold text-primary mt-0.5">
               {summary.freeMargin.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="text-[10px] text-secondary mt-1">
-              Utilisée : {summary.marginUsed.toFixed(2)}
-            </div>
+            <div className="text-[10px] text-muted">Utilisée {summary.marginUsed.toFixed(2)}</div>
           </div>
-          <div className="panel rounded-xl p-4">
-            <div className="text-[10px] uppercase tracking-wider text-muted">Positions ouvertes</div>
-            <div className="text-xl font-bold font-mono-num mt-1">{summary.openPositionsCount}</div>
-            <div className="text-[10px] text-secondary mt-1">
-              {summary.pendingOrdersCount} ordre(s) en attente
-            </div>
+          <div className="lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+            <div className="text-[11px] text-muted">Exposition marge</div>
+            <div className="font-mono-num text-lg font-semibold text-primary mt-0.5">{exposureRatio.toFixed(1)}%</div>
+            <div className="text-[10px] text-muted">{summary.openPositionsCount} pos. · {summary.pendingOrdersCount} ord.</div>
           </div>
-          <div className="panel rounded-xl p-4">
-            <div className="text-[10px] uppercase tracking-wider text-muted">P&amp;L flottant / réalisé</div>
-            <div className={`text-xl font-bold font-mono-num mt-1 ${summary.floatingPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+          <div className="lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+            <div className="text-[11px] text-muted">P&amp;L flottant</div>
+            <div className={`font-mono-num text-lg font-semibold mt-0.5 ${summary.floatingPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
               {summary.floatingPnl >= 0 ? '+' : ''}
               {summary.floatingPnl.toFixed(2)}
             </div>
-            <div className={`text-[10px] font-mono-num mt-1 ${summary.realizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-              Réalisé : {summary.realizedPnl >= 0 ? '+' : ''}{summary.realizedPnl.toFixed(2)}
+            <div className="text-[10px] text-muted">Positions ouvertes</div>
+          </div>
+          <div className="lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+            <div className="text-[11px] text-muted">P&amp;L réalisé</div>
+            <div className={`font-mono-num text-lg font-semibold mt-0.5 ${summary.realizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+              {summary.realizedPnl >= 0 ? '+' : ''}
+              {summary.realizedPnl.toFixed(2)}
             </div>
+            <div className="text-[10px] text-muted">Hors replay</div>
           </div>
         </section>
       ) : (
-        <section className="panel rounded-xl p-5 flex flex-wrap items-center justify-between gap-3 border-sky-500/25">
-          <div className="text-xs text-secondary">
-            Connectez-vous avec votre compte unique pour accéder à votre solde virtuel, vos positions et votre historique.
-          </div>
+        <section className="border-y border-[var(--border-subtle)] py-4 px-2 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-secondary">
+            Connectez-vous avec votre compte unique pour retrouver votre capital virtuel, vos positions et vos statistiques.
+          </p>
           <div className="flex gap-2">
-            <Link to="/login" className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+            <Link to="/login" className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold ui-transition">
               Connexion
             </Link>
-            <Link to="/register" className="px-4 py-2 rounded-lg border border-[var(--border-strong)] text-xs font-semibold hover:bg-[var(--bg-hover)]">
+            <Link to="/register" className="px-4 py-1.5 rounded-lg border border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium ui-transition">
               Créer un compte
             </Link>
           </div>
         </section>
       )}
 
-      {/* Main Grid: Favorite Markets + Latest Transactions */}
-      <div className="grid lg:grid-cols-12 gap-4">
-        <section className="lg:col-span-7 panel rounded-xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-secondary flex items-center gap-2">
-              <Star className="w-3.5 h-3.5 text-amber-400" />
-              <span>Marchés favoris &amp; Watchlist en direct</span>
-            </h2>
-            <Link to="/simulator/markets" className="text-xs text-sky-400 hover:underline flex items-center gap-1">
-              <span>Explorer tout</span> <ArrowRight className="w-3 h-3" />
+      {/* Primary Data Grid: Live Watchlist Table + Recent Transactions Ledger */}
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-7 panel rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <h2 className="font-display text-sm font-semibold text-primary">Marchés favoris</h2>
+            <Link to="/simulator/markets" className="text-xs text-sky-400 hover:underline inline-flex items-center gap-1">
+              <span>Tous les marchés</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-2.5">
-            {watchAssets.length > 0 ? (
-              watchAssets.map((a) => (
-                <WatchRow key={a.symbol} symbol={a.symbol} name={a.name} decimals={a.decimals} />
-              ))
-            ) : (
-              <div className="sm:col-span-2 p-6 text-center text-xs text-muted border border-dashed border-[var(--border-subtle)] rounded-lg">
-                Chargement des cotations de marché…
-              </div>
-            )}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[11px] text-muted border-b border-[var(--border-subtle)]">
+                <tr>
+                  <th className="py-2 px-3 font-medium">Instrument</th>
+                  <th className="py-2 px-3 text-right font-medium">Dernier</th>
+                  <th className="py-2 px-3 text-right font-medium">24h</th>
+                  <th className="py-2 px-3 text-right font-medium hidden sm:table-cell">Flux</th>
+                  <th className="py-2 px-3 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {watchAssets.length > 0 ? (
+                  watchAssets.map((a) => (
+                    <WatchTableRow key={a.symbol} symbol={a.symbol} name={a.name} decimals={a.decimals} />
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-muted">
+                      Chargement des cotations de marché…
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </section>
 
-        <section className="lg:col-span-5 panel rounded-xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-secondary flex items-center gap-2">
-              <Briefcase className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Dernières transactions clôturées</span>
-            </h2>
+        <section className="lg:col-span-5 panel rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <h2 className="font-display text-sm font-semibold text-primary">Dernières clôtures</h2>
             <Link to="/simulator/history" className="text-xs text-sky-400 hover:underline">
-              Historique complet
+              Historique
             </Link>
           </div>
 
           {recentTx.length === 0 ? (
-            <div className="p-6 text-center text-xs text-muted border border-dashed border-[var(--border-subtle)] rounded-lg">
-              {user ? 'Aucune transaction clôturée sur ce compte.' : 'Connectez-vous pour voir votre historique.'}
+            <div className="py-10 px-4 text-center text-xs text-muted">
+              {user ? 'Aucune transaction clôturée sur ce compte.' : 'Connectez-vous pour consulter vos exécutions.'}
             </div>
           ) : (
             <div className="divide-y divide-[var(--border-subtle)]">
               {recentTx.map((t) => (
-                <div key={t.id} className="py-2.5 flex items-center justify-between text-xs font-mono-num">
-                  <div className="font-sans">
+                <div key={t.id} className="px-4 py-2.5 flex items-center justify-between text-xs hover:bg-[var(--bg-hover)]/35 ui-transition">
+                  <div>
                     <span className="font-semibold text-primary">{t.symbol}</span>{' '}
-                    <span className={`text-[10px] font-bold ${t.side === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>
+                    <span className={`text-[11px] font-medium ${t.side === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>
                       {t.side}
                     </span>
-                    <div className="text-[10px] text-muted">{new Date(t.closedAt).toLocaleString('fr-FR')}</div>
+                    <div className="text-[10px] text-muted font-mono-num">
+                      {new Date(t.closedAt).toLocaleString('fr-FR')}
+                    </div>
                   </div>
-                  <div className={`font-bold ${t.netPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                  <div className={`font-mono-num font-semibold ${t.netPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                     {t.netPnl >= 0 ? '+' : ''}
                     {t.netPnl.toFixed(2)}
                   </div>
@@ -265,67 +275,55 @@ export function SimulatorHomePage() {
         </section>
       </div>
 
-      {/* Market Status & Simulation Modes */}
-      <div className="grid lg:grid-cols-12 gap-4">
-        <section className="lg:col-span-6 panel rounded-xl p-5 space-y-3">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-secondary flex items-center gap-2">
-            <Globe className="w-3.5 h-3.5 text-sky-400" />
-            <span>État des marchés &amp; fournisseurs de données</span>
+      {/* Bottom split: Real Market Sessions & Data Providers + Simulation Modes Index */}
+      <div className="grid lg:grid-cols-12 gap-6 pt-4 border-t border-[var(--border-subtle)]">
+        <section className="lg:col-span-6 space-y-3">
+          <h2 className="font-display text-sm font-semibold text-primary flex items-center gap-2">
+            <Server className="w-4 h-4 text-sky-400" />
+            <span>Fournisseurs &amp; sessions de marché</span>
           </h2>
-          <div className="flex flex-wrap gap-1.5 text-[11px]">
-            {(clock?.sessions ?? []).map((s) => (
-              <span
-                key={s.id}
-                className={`px-2.5 py-1 rounded border flex items-center gap-1.5 ${
-                  s.isOpen
-                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
-                    : 'bg-[var(--bg-app)] text-muted border-[var(--border-subtle)]'
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${s.isOpen ? 'bg-emerald-400' : 'bg-slate-600'}`} />
-                {s.city} ({s.localTime})
-              </span>
+          <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] text-xs">
+            {(health?.providers ?? []).map((p) => (
+              <div key={p.name} className="py-2.5 flex items-center justify-between gap-2">
+                <span className="text-secondary truncate">{p.name}</span>
+                <span className={`font-medium whitespace-nowrap ${p.connected ? 'text-emerald-400' : 'text-red-400'}`}>
+                  {p.connected ? 'Connecté' : 'Indisponible'}
+                </span>
+              </div>
             ))}
-          </div>
-          <div className="p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] text-xs flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-secondary">
-              <Server className="w-3.5 h-3.5 text-emerald-400" />
-              Flux serveur : <strong className="text-primary">{connectionState}</strong>
-            </span>
-            <span className="font-mono-num text-[11px] text-muted">
-              {openSessions.length} session(s) ouverte(s) • API {health?.status || '—'}
-            </span>
+            <div className="py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+              {(clock?.sessions ?? []).slice(0, 6).map((s) => (
+                <span key={s.id} className={s.isOpen ? 'text-emerald-400 font-medium' : 'text-muted'}>
+                  {s.city} ({s.isOpen ? 'Ouvert' : 'Fermé'})
+                </span>
+              ))}
+            </div>
+            <div className="py-2 text-[11px] text-muted">
+              État du flux client : <span className="text-primary font-medium">{connectionState}</span>
+            </div>
           </div>
         </section>
 
-        <section className="lg:col-span-6 panel rounded-xl p-5 space-y-3">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-secondary">
-            Modes de simulation spécialisés
-          </h2>
-          <div className="grid grid-cols-2 gap-2.5 text-xs">
+        <section className="lg:col-span-6 space-y-3">
+          <h2 className="font-display text-sm font-semibold text-primary">Outils &amp; modes de simulation</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-1 gap-x-4 border-t border-[var(--border-subtle)] pt-2 text-xs">
             {[
-              { to: '/simulator/replay', title: 'Replay Historique', sub: 'Bougie par bougie', icon: History },
-              { to: '/simulator/scenarios', title: 'Scénarios', sub: 'Données synthétiques', icon: FlaskConical },
-              { to: '/simulator/stress-test', title: 'Stress Test', sub: 'Chocs de portefeuille', icon: ShieldAlert },
-              { to: '/simulator/statistics', title: 'Statistiques', sub: 'Profit Factor & DD', icon: BarChart3 },
-              { to: '/simulator/backtesting', title: 'Backtesting', sub: 'Tests systématiques', icon: Activity },
-              { to: '/simulator/portfolio', title: 'Portefeuille', sub: 'Marge & historiques', icon: Briefcase },
-            ].map((m) => {
-              const Icon = m.icon;
-              return (
-                <Link
-                  key={m.to}
-                  to={m.to}
-                  className="p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] hover:border-emerald-500/40 transition flex items-center gap-2.5"
-                >
-                  <Icon className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="font-semibold text-primary truncate">{m.title}</div>
-                    <div className="text-[10px] text-muted truncate">{m.sub}</div>
-                  </div>
-                </Link>
-              );
-            })}
+              { to: '/simulator/replay', title: 'Replay historique', sub: 'Bougie par bougie' },
+              { to: '/simulator/scenarios', title: 'Scénarios', sub: 'Synthétiques' },
+              { to: '/simulator/stress-test', title: 'Stress Test', sub: 'Chocs de marge' },
+              { to: '/simulator/statistics', title: 'Statistiques', sub: 'Drawdown & PF' },
+              { to: '/simulator/backtesting', title: 'Backtesting', sub: 'Validation' },
+              { to: '/simulator/portfolio', title: 'Portefeuille', sub: 'Marge & exports' },
+            ].map((m) => (
+              <Link
+                key={m.to}
+                to={m.to}
+                className="py-2.5 border-b border-[var(--border-subtle)] group"
+              >
+                <div className="font-medium text-primary group-hover:text-emerald-400 ui-transition">{m.title}</div>
+                <div className="text-[11px] text-muted">{m.sub}</div>
+              </Link>
+            ))}
           </div>
         </section>
       </div>

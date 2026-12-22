@@ -102,42 +102,43 @@ export function SimulatorStatsPage() {
   const { metrics, equityHistory, byAsset, byStrategy } = data;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-8">
-      <div className="panel rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
+    <div className="max-w-[1320px] mx-auto space-y-7 pb-8">
+      <div className="pb-4 border-b border-[var(--border-subtle)] flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
+          <div className="text-xs font-medium text-emerald-400">Performance virtuelle</div>
+          <h1 className="font-display text-2xl font-bold text-primary flex items-center gap-2 mt-0.5">
             <BarChart3 className="w-5 h-5 text-emerald-400" />
-            <span>Statistiques &amp; Analytics de Trading</span>
+            <span>Statistiques &amp; Analytics</span>
           </h1>
-          <p className="text-xs text-secondary mt-0.5">
-            Calculées exclusivement à partir de vos transactions virtuelles clôturées (hors replay historique).
+          <p className="text-xs text-secondary mt-1">
+            Calculées exclusivement sur vos transactions virtuelles clôturées (hors replay historique).
           </p>
         </div>
         {data.account && (
-          <div className="text-xs px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono-num">
-            {data.account.name} • {data.account.baseCurrency}
+          <div className="text-xs text-secondary font-mono-num">
+            {data.account.name} · {data.account.baseCurrency}
           </div>
         )}
       </div>
 
-      {/* Primary KPI Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {/* Primary KPI Grid — Flat hairline layout */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-6 pb-6 border-b border-[var(--border-subtle)]">
         {[
           { label: 'Win Rate', val: `${metrics.winRatePct.toFixed(1)}%`, sub: `${metrics.winningTrades}G / ${metrics.losingTrades}P` },
-          { label: 'Profit Factor', val: metrics.profitFactor.toFixed(2), sub: `Brut +${metrics.grossProfit.toFixed(0)} / -${metrics.grossLoss.toFixed(0)}` },
-          { label: 'Expectancy', val: `${metrics.expectancy >= 0 ? '+' : ''}${metrics.expectancy.toFixed(2)}`, sub: 'Espérance par trade', color: metrics.expectancy >= 0 ? 'text-emerald-400' : 'text-red-400' },
+          { label: 'Profit Factor', val: metrics.profitFactor.toFixed(2), sub: `+${metrics.grossProfit.toFixed(0)} / -${metrics.grossLoss.toFixed(0)}` },
+          { label: 'Expectancy', val: `${metrics.expectancy >= 0 ? '+' : ''}${metrics.expectancy.toFixed(2)}`, sub: 'Par transaction', color: metrics.expectancy >= 0 ? 'text-emerald-400' : 'text-red-400' },
           { label: 'Drawdown Max', val: `-${metrics.maxDrawdownPct.toFixed(2)}%`, sub: 'Pic à creux', color: 'text-red-400' },
           { label: 'Profit Net', val: `${metrics.netProfit >= 0 ? '+' : ''}${metrics.netProfit.toFixed(2)}`, sub: `${metrics.totalReturnPct >= 0 ? '+' : ''}${metrics.totalReturnPct.toFixed(2)}%`, color: metrics.netProfit >= 0 ? 'text-emerald-400' : 'text-red-400' },
-          { label: 'Gain Moyen', val: `+${metrics.avgWin.toFixed(2)}`, sub: 'Par trade gagnant', color: 'text-emerald-400' },
-          { label: 'Perte Moyenne', val: `-${metrics.avgLoss.toFixed(2)}`, sub: 'Par trade perdant', color: 'text-red-400' },
+          { label: 'Gain moyen', val: `+${metrics.avgWin.toFixed(2)}`, sub: 'Trade gagnant', color: 'text-emerald-400' },
+          { label: 'Perte moyenne', val: `-${metrics.avgLoss.toFixed(2)}`, sub: 'Trade perdant', color: 'text-red-400' },
           { label: 'Transactions', val: String(metrics.totalTrades), sub: `R/R moy. ${metrics.avgRiskReward.toFixed(2)}:1` },
-          { label: 'Série Gagnante Max', val: String(metrics.maxWinStreak), sub: `Meilleur : +${metrics.bestTrade.toFixed(2)}` },
-          { label: 'Série Perdante Max', val: String(metrics.maxLossStreak), sub: `Pire : ${metrics.worstTrade.toFixed(2)}` },
+          { label: 'Série gagnante max', val: String(metrics.maxWinStreak), sub: `Max +${metrics.bestTrade.toFixed(2)}` },
+          { label: 'Série perdante max', val: String(metrics.maxLossStreak), sub: `Min ${metrics.worstTrade.toFixed(2)}` },
         ].map((k) => (
-          <div key={k.label} className="panel rounded-xl p-4">
-            <div className="text-[10px] uppercase tracking-wider text-muted">{k.label}</div>
-            <div className={`text-lg font-bold font-mono-num mt-1 ${k.color || ''}`}>{k.val}</div>
-            <div className="text-[10px] text-secondary mt-0.5">{k.sub}</div>
+          <div key={k.label} className="space-y-1">
+            <div className="text-[11px] text-muted">{k.label}</div>
+            <div className={`text-xl font-semibold font-mono-num ${k.color || 'text-primary'}`}>{k.val}</div>
+            <div className="text-[11px] text-muted font-mono-num">{k.sub}</div>
           </div>
         ))}
       </div>

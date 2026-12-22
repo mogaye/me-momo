@@ -131,56 +131,56 @@ export function AcademyPage() {
   const pct = totalLessons > 0 ? Math.round((masteredLessons / totalLessons) * 100) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-10">
-      {/* Header */}
-      <div className="panel rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <div className="max-w-6xl mx-auto space-y-8 pb-12">
+      {/* Editorial Header */}
+      <div className="pb-6 border-b border-[var(--border-subtle)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-semibold uppercase tracking-wider text-blue-400">
-            Académie Professionnelle Meridian
+          <div className="text-xs font-medium text-blue-400 tracking-wide">
+            Académie Meridian
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-primary balance-text">
             Formation complète en 6 niveaux et 10 modules
           </h1>
           <p className="text-sm text-secondary leading-relaxed">
-            Des manuels de cours structurés en chapitres, illustrés et chiffrés — avec exercices corrigés, études de cas, examens finaux et mise en pratique directe sur le simulateur.
+            Des manuels de cours structurés en chapitres, illustrés et chiffrés — avec exercices corrigés, études de cas, examens finaux et mise en pratique sur le simulateur.
           </p>
         </div>
 
-        <div className="panel-elevated rounded-xl px-5 py-4 min-w-64 space-y-2 shrink-0">
-          <div className="flex justify-between text-xs">
+        <div className="min-w-64 space-y-2 shrink-0 lg:text-right">
+          <div className="flex lg:justify-end items-baseline gap-3 text-xs">
             <span className="text-secondary">Compétences maîtrisées</span>
-            <span className="font-mono-num font-bold text-emerald-400">
-              {masteredLessons}/{totalLessons} ({pct}%)
+            <span className="font-mono-num font-semibold text-teal-400">
+              {masteredLessons}/{totalLessons} ({pct} %)
             </span>
           </div>
-          <div className="h-2 rounded-full bg-[var(--bg-app)] overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-blue-500 to-teal-400 ui-transition" style={{ width: `${pct}%` }} />
           </div>
           <div className="text-[11px] text-muted">
             {profile?.recommendedTrack
               ? `Parcours suggéré : ${profile.recommendedTrack}`
-              : 'La maîtrise valide lecture + exercices + QCM (≥ 70 %).'}
+              : 'La maîtrise valide lecture, exercices et QCM (≥ 70 %).'}
           </div>
         </div>
       </div>
 
-      {/* Auto-resume banner */}
+      {/* Auto-resume row */}
       {lastLesson && (
-        <div className="panel-elevated rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="pb-5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-400">
+            <div className="text-[11px] font-medium text-blue-400">
               Reprendre votre lecture
             </div>
-            <div className="text-sm font-semibold text-primary truncate">
+            <div className="font-display text-base font-semibold text-primary truncate mt-0.5">
               Module {lastLesson.moduleNumber} · {lastLesson.title}
             </div>
-            <div className="text-xs text-muted">
-              {lastLesson.chapterTitle || lastLesson.moduleTitle} · {lastLesson.readingPct}% lu
+            <div className="text-xs text-muted mt-0.5">
+              {lastLesson.chapterTitle || lastLesson.moduleTitle} · {lastLesson.readingPct} % lu
             </div>
           </div>
           <Link
             to={`/academy/lesson/${lastLesson.slug}`}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium whitespace-nowrap shrink-0 ui-transition"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Continuer la leçon</span>

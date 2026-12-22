@@ -4,6 +4,7 @@ import { CheckCircle2, Lock, Mail, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.js';
 import { apiFetch } from '../lib/api.js';
 import type { MarketCategory } from '@meridian/shared';
+import { BrandMark } from '../components/ui/Primitives.js';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -28,44 +29,52 @@ export function LoginPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto py-8">
-      <div className="panel rounded-2xl p-6 space-y-5">
-        <div>
-          <h1 className="text-2xl font-bold">Connexion à Meridian</h1>
-          <p className="text-xs text-secondary mt-1">Accédez à votre académie, vos comptes virtuels et votre journal.</p>
+    <div className="max-w-md mx-auto py-12 px-2">
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2.5">
+            <BrandMark variant="academy" />
+            <span className="font-display font-semibold text-sm tracking-tight text-primary">Meridian</span>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-primary balance-text">
+            Connexion à votre espace
+          </h1>
+          <p className="text-sm text-secondary leading-relaxed">
+            Retrouvez vos formations, votre progression et vos comptes virtuels de simulation.
+          </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/30 text-xs text-red-300">{error}</div>
+          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300">{error}</div>
         )}
 
-        <form onSubmit={onSubmit} className="space-y-4">
-          <label className="block space-y-1 text-xs">
-            <span className="text-secondary">Adresse email</span>
-            <div className="flex items-center gap-2 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-3 py-2">
-              <Mail className="w-4 h-4 text-muted" />
+        <form onSubmit={onSubmit} className="space-y-4 pt-2 border-t border-[var(--border-subtle)]">
+          <label className="block space-y-1.5 text-xs">
+            <span className="text-secondary font-medium">Adresse email</span>
+            <div className="flex items-center gap-2.5 bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[var(--accent)] rounded-lg px-3 py-2.5 ui-transition">
+              <Mail className="w-4 h-4 text-muted shrink-0" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nom@exemple.fr"
-                className="bg-transparent flex-1 outline-none text-sm"
+                className="bg-transparent flex-1 outline-none text-sm text-primary"
               />
             </div>
           </label>
 
-          <label className="block space-y-1 text-xs">
-            <span className="text-secondary">Mot de passe</span>
-            <div className="flex items-center gap-2 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-3 py-2">
-              <Lock className="w-4 h-4 text-muted" />
+          <label className="block space-y-1.5 text-xs">
+            <span className="text-secondary font-medium">Mot de passe</span>
+            <div className="flex items-center gap-2.5 bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[var(--accent)] rounded-lg px-3 py-2.5 ui-transition">
+              <Lock className="w-4 h-4 text-muted shrink-0" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="bg-transparent flex-1 outline-none text-sm"
+                className="bg-transparent flex-1 outline-none text-sm text-primary"
               />
             </div>
           </label>
@@ -73,17 +82,17 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm disabled:opacity-50"
+            className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm disabled:opacity-50 ui-transition"
           >
             {busy ? 'Connexion…' : 'Se connecter'}
           </button>
         </form>
 
-        <div className="flex items-center justify-between text-xs pt-2 border-t border-[var(--border-subtle)]">
-          <Link to="/forgot-password" className="text-blue-400 hover:underline">
+        <div className="flex items-center justify-between text-xs pt-4 border-t border-[var(--border-subtle)]">
+          <Link to="/forgot-password" className="text-secondary hover:text-primary ui-transition">
             Mot de passe oublié ?
           </Link>
-          <Link to="/register" className="text-emerald-400 hover:underline font-medium">
+          <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium ui-transition">
             Créer un compte →
           </Link>
         </div>
@@ -120,84 +129,92 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto py-8">
-      <div className="panel rounded-2xl p-6 space-y-5">
-        <div>
-          <h1 className="text-2xl font-bold">Créer un compte Meridian</h1>
-          <p className="text-xs text-secondary mt-1">
-            Démarrez gratuitement avec 10 000 $ virtuels et l’accès complet aux 10 modules de formation.
+    <div className="max-w-md mx-auto py-12 px-2">
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2.5">
+            <BrandMark variant="academy" />
+            <span className="font-display font-semibold text-sm tracking-tight text-primary">Meridian</span>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-primary balance-text">
+            Créer un compte Meridian
+          </h1>
+          <p className="text-sm text-secondary leading-relaxed">
+            Accédez aux 10 modules de l’académie et démarrez avec 10 000 $ virtuels sur le simulateur.
           </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/30 text-xs text-red-300">{error}</div>
+          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300">{error}</div>
         )}
 
-        <form onSubmit={onSubmit} className="space-y-3.5">
+        <form onSubmit={onSubmit} className="space-y-4 pt-2 border-t border-[var(--border-subtle)]">
           <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1 text-xs">
-              <span className="text-secondary">Prénom</span>
-              <div className="flex items-center gap-2 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-3 py-2">
-                <UserIcon className="w-3.5 h-3.5 text-muted" />
+            <label className="block space-y-1.5 text-xs">
+              <span className="text-secondary font-medium">Prénom</span>
+              <div className="flex items-center gap-2 bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[var(--accent)] rounded-lg px-3 py-2.5 ui-transition">
+                <UserIcon className="w-3.5 h-3.5 text-muted shrink-0" />
                 <input
                   type="text"
                   required
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="bg-transparent flex-1 outline-none text-sm min-w-0"
+                  className="bg-transparent flex-1 outline-none text-sm text-primary min-w-0"
                 />
               </div>
             </label>
-            <label className="block space-y-1 text-xs">
-              <span className="text-secondary">Nom</span>
-              <div className="flex items-center gap-2 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-3 py-2">
+            <label className="block space-y-1.5 text-xs">
+              <span className="text-secondary font-medium">Nom</span>
+              <div className="flex items-center gap-2 bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[var(--accent)] rounded-lg px-3 py-2.5 ui-transition">
                 <input
                   type="text"
                   required
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="bg-transparent flex-1 outline-none text-sm min-w-0"
+                  className="bg-transparent flex-1 outline-none text-sm text-primary min-w-0"
                 />
               </div>
             </label>
           </div>
 
-          <label className="block space-y-1 text-xs">
-            <span className="text-secondary">Adresse email</span>
+          <label className="block space-y-1.5 text-xs">
+            <span className="text-secondary font-medium">Adresse email</span>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 outline-none text-sm"
+              placeholder="nom@exemple.fr"
+              className="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus:border-[var(--accent)] rounded-lg px-3 py-2.5 outline-none text-sm text-primary ui-transition"
             />
           </label>
 
-          <label className="block space-y-1 text-xs">
-            <span className="text-secondary">Mot de passe (8 caractères min.)</span>
+          <label className="block space-y-1.5 text-xs">
+            <span className="text-secondary font-medium">Mot de passe (8 caractères min.)</span>
             <input
               type="password"
               required
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 outline-none text-sm"
+              placeholder="••••••••"
+              className="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus:border-[var(--accent)] rounded-lg px-3 py-2.5 outline-none text-sm text-primary ui-transition"
             />
           </label>
 
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm disabled:opacity-50"
+            className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm disabled:opacity-50 ui-transition"
           >
-            {busy ? 'Création…' : 'Créer mon compte & Commencer'}
+            {busy ? 'Création…' : 'Créer mon compte'}
           </button>
         </form>
 
-        <div className="text-xs text-center text-secondary pt-2 border-t border-[var(--border-subtle)]">
+        <div className="text-xs text-secondary pt-4 border-t border-[var(--border-subtle)]">
           Déjà inscrit ?{' '}
-          <Link to="/login" className="text-blue-400 hover:underline">
-            Se connecter
+          <Link to="/login" className="text-blue-400 hover:text-blue-300 font-medium ui-transition">
+            Se connecter →
           </Link>
         </div>
       </div>

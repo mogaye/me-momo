@@ -495,42 +495,42 @@ export function LessonReaderPage() {
           className="space-y-8 min-w-0 max-w-[78ch]"
         >
           {/* Section A — Présentation de la leçon */}
-          <header id="sec-intro" className="panel rounded-2xl p-6 sm:p-8 space-y-4 scroll-mt-24">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-              <span className="font-mono-num font-semibold text-blue-400">
+          <header id="sec-intro" className="pb-8 border-b border-[var(--border-subtle)] space-y-5 scroll-mt-24">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+              <span className="font-medium text-[var(--accent)]">
                 Module {module.moduleNumber} · Chapitre {c.chapterNumber ?? lesson.chapterNumber ?? 1} · Leçon {lesson.lessonNumber}
               </span>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <span>{c.difficultyLabel || module.trackLevelLabel || 'Formation complète'}</span>
-              <span>·</span>
-              <span className="font-mono-num">~{lesson.estimatedMinutes} min de lecture</span>
-              <span>·</span>
-              <span className={`font-semibold ${mastery.colorClass}`}>{mastery.label}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono-num">~{lesson.estimatedMinutes} min</span>
+              <span aria-hidden="true">·</span>
+              <span className={`font-medium ${mastery.colorClass}`}>{mastery.label}</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary leading-tight">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-primary leading-[1.12] balance-text">
               {lesson.title}
             </h1>
-            <p className="text-sm sm:text-base text-secondary leading-relaxed">{lesson.summary}</p>
+            <p className="text-base text-secondary leading-relaxed max-w-[68ch]">{lesson.summary}</p>
 
             {(c.objectives?.length || c.prerequisites?.length) && (
-              <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--border-subtle)] text-xs">
+              <div className="grid sm:grid-cols-2 gap-8 pt-6 border-t border-[var(--border-subtle)] text-sm">
                 {c.objectives && c.objectives.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="font-semibold text-primary">Objectifs pédagogiques</div>
-                    <ul className="space-y-1 text-secondary">
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-primary">Objectifs pédagogiques</div>
+                    <ul className="space-y-1.5 text-xs text-secondary leading-relaxed">
                       {c.objectives.map((o, i) => (
-                        <li key={i} className="leading-relaxed">• {o}</li>
+                        <li key={i}>— {o}</li>
                       ))}
                     </ul>
                   </div>
                 )}
                 {c.prerequisites && c.prerequisites.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="font-semibold text-primary">Prérequis recommandés</div>
-                    <ul className="space-y-1 text-secondary">
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-primary">Prérequis recommandés</div>
+                    <ul className="space-y-1.5 text-xs text-secondary leading-relaxed">
                       {c.prerequisites.map((p, i) => (
-                        <li key={i} className="leading-relaxed">• {p}</li>
+                        <li key={i}>— {p}</li>
                       ))}
                     </ul>
                   </div>

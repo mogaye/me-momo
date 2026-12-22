@@ -5,6 +5,7 @@ import type { AccountSummary, Order, Position, TradingAccount, TransactionRecord
 import { useAuth } from '../contexts/AuthContext.js';
 import { useMarket, useQuote } from '../contexts/MarketContext.js';
 import { apiFetch } from '../lib/api.js';
+import { PageHeader } from '../components/ui/Primitives.js';
 
 interface WatchlistItem {
   id: string;
@@ -134,80 +135,80 @@ export function SimulatorPortfolioPage({
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 pb-8">
-      <div className="panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold">{titles[section]}</h1>
-          <p className="text-xs text-secondary">Données temps réel de votre compte virtuel sélectionné.</p>
-        </div>
+    <div className="max-w-7xl mx-auto space-y-6 pb-10">
+      <PageHeader
+        kicker="Portefeuille virtuel"
+        title={titles[section]}
+        description="Données synchronisées sur votre compte virtuel sélectionné."
+        actions={
+          <>
+            <select
+              value={activeId}
+              onChange={(e) => void loadData(e.target.value)}
+              className="bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-primary outline-none focus:border-emerald-500/60"
+            >
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.baseCurrency})
+                </option>
+              ))}
+            </select>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={activeId}
-            onChange={(e) => void loadData(e.target.value)}
-            className="bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-xs"
-          >
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.baseCurrency})
-              </option>
-            ))}
-          </select>
-
-          <Link
-            to="/simulator/terminal"
-            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
-          >
-            Ouvrir Terminal
-          </Link>
-        </div>
-      </div>
+            <Link
+              to="/simulator/terminal"
+              className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium ui-transition"
+            >
+              Ouvrir Terminal
+            </Link>
+          </>
+        }
+      />
 
       {section === 'portfolio' && summary && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="panel rounded-xl p-4">
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-[var(--border-subtle)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
+            <div className="py-4 px-1 lg:pr-5">
               <div className="text-[11px] text-muted">Solde</div>
-              <div className="text-xl font-bold font-mono-num mt-1">
+              <div className="text-xl font-display font-bold font-mono-num mt-1 text-primary">
                 {summary.account.balance.toFixed(2)} {summary.account.baseCurrency}
               </div>
-              <div className="text-[10px] text-secondary mt-1">Capital initial : {summary.account.initialBalance.toFixed(2)}</div>
+              <div className="text-[11px] text-secondary mt-1">Initial : {summary.account.initialBalance.toFixed(2)}</div>
             </div>
-            <div className="panel rounded-xl p-4">
+            <div className="py-4 px-1 lg:px-5">
               <div className="text-[11px] text-muted">Équité</div>
-              <div className="text-xl font-bold font-mono-num mt-1 text-sky-400">
+              <div className="text-xl font-display font-bold font-mono-num mt-1 text-sky-400">
                 {summary.equity.toFixed(2)} {summary.account.baseCurrency}
               </div>
-              <div className={`text-[10px] font-mono-num mt-1 ${summary.floatingPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+              <div className={`text-[11px] font-mono-num mt-1 ${summary.floatingPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                 Flottant : {summary.floatingPnl >= 0 ? '+' : ''}{summary.floatingPnl.toFixed(2)}
               </div>
             </div>
-            <div className="panel rounded-xl p-4">
-              <div className="text-[11px] text-muted">Marge utilisée / libre</div>
-              <div className="text-xl font-bold font-mono-num mt-1">{summary.marginUsed.toFixed(2)}</div>
-              <div className="text-[10px] text-secondary mt-1">Disponible : {summary.freeMargin.toFixed(2)}</div>
+            <div className="py-4 px-1 lg:px-5">
+              <div className="text-[11px] text-muted">Marge utilisée</div>
+              <div className="text-xl font-display font-bold font-mono-num mt-1 text-primary">{summary.marginUsed.toFixed(2)}</div>
+              <div className="text-[11px] text-secondary mt-1">Disponible : {summary.freeMargin.toFixed(2)}</div>
             </div>
-            <div className="panel rounded-xl p-4">
+            <div className="py-4 px-1 lg:pl-5">
               <div className="text-[11px] text-muted">Niveau de marge</div>
-              <div className="text-xl font-bold font-mono-num mt-1 text-emerald-400">
+              <div className="text-xl font-display font-bold font-mono-num mt-1 text-emerald-400">
                 {summary.marginLevelPct !== null ? `${summary.marginLevelPct.toFixed(1)}%` : '∞'}
               </div>
-              <div className="text-[10px] text-secondary mt-1">Appel à 100% • Liq. à 50%</div>
+              <div className="text-[11px] text-secondary mt-1">Appel 100 % · Liq. 50 %</div>
             </div>
           </div>
 
           {simMetrics && (
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-5 border-b border-[var(--border-subtle)] pb-5 gap-y-4 md:divide-x divide-[var(--border-subtle)]">
               {[
                 { label: 'Perf. Jour', val: `${simMetrics.metrics.dailyPnl >= 0 ? '+' : ''}${simMetrics.metrics.dailyPnl.toFixed(2)}`, pos: simMetrics.metrics.dailyPnl >= 0 },
                 { label: 'Perf. Mois', val: `${simMetrics.metrics.monthlyPnl >= 0 ? '+' : ''}${simMetrics.metrics.monthlyPnl.toFixed(2)}`, pos: simMetrics.metrics.monthlyPnl >= 0 },
                 { label: 'Perf. Année', val: `${simMetrics.metrics.annualPnl >= 0 ? '+' : ''}${simMetrics.metrics.annualPnl.toFixed(2)}`, pos: simMetrics.metrics.annualPnl >= 0 },
                 { label: 'Rendement Total', val: `${simMetrics.metrics.totalReturnPct >= 0 ? '+' : ''}${simMetrics.metrics.totalReturnPct.toFixed(2)}%`, pos: simMetrics.metrics.totalReturnPct >= 0 },
                 { label: 'Drawdown Max', val: `-${simMetrics.metrics.maxDrawdownPct.toFixed(2)}%`, pos: false },
-              ].map((k) => (
-                <div key={k.label} className="panel rounded-xl p-4">
-                  <div className="text-[10px] uppercase tracking-wider text-muted">{k.label}</div>
-                  <div className={`text-lg font-bold font-mono-num mt-1 ${k.pos ? 'text-emerald-400' : 'text-red-400'}`}>
+              ].map((k, idx) => (
+                <div key={k.label} className={idx === 0 ? 'md:pr-4' : 'md:px-4'}>
+                  <div className="text-[11px] text-muted">{k.label}</div>
+                  <div className={`text-lg font-mono-num font-semibold mt-1 ${k.pos ? 'text-emerald-400' : 'text-red-400'}`}>
                     {k.val}
                   </div>
                 </div>

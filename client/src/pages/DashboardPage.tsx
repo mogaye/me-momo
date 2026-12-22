@@ -1,21 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
   Award,
-  BookOpen,
   CheckCircle2,
-  Clock,
-  Compass,
   ExternalLink,
   GraduationCap,
   Play,
-  Sparkles,
-  Target,
-  TrendingUp,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from '../contexts/AuthContext.js';
 import { simulatorHref } from '../lib/appUrls.js';
+import { EmptyState, PageHeader, SkeletonBlock } from '../components/ui/Primitives.js';
 
 interface AcademyDashboardData {
   summary: {
@@ -142,28 +138,41 @@ export function DashboardPage() {
 
   if (!user) {
     return (
-      <div className="max-w-xl mx-auto panel rounded-2xl p-8 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-400 flex items-center justify-center mx-auto">
-          <GraduationCap className="w-6 h-6" />
-        </div>
-        <h1 className="text-xl font-bold">Votre espace pédagogique personnel</h1>
-        <p className="text-xs text-secondary leading-relaxed">
-          Connectez-vous pour suivre vos formations, votre progression par module, vos exercices, vos examens et vos certificats internes.
-        </p>
-        <div className="flex flex-wrap justify-center gap-2 pt-1">
-          <Link to="/login" className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
-            Se connecter
-          </Link>
-          <Link to="/academy" className="px-5 py-2.5 rounded-xl border border-[var(--border-strong)] text-xs font-semibold hover:bg-[var(--bg-hover)]">
-            Explorer le catalogue
-          </Link>
-        </div>
+      <div className="max-w-lg mx-auto py-16">
+        <EmptyState
+          icon={<GraduationCap className="w-8 h-8 text-[var(--accent)]" />}
+          title="Votre espace pédagogique personnel"
+          description="Connectez-vous pour suivre votre avancement par module, reprendre vos cours, consulter vos résultats aux exercices et retrouver vos certificats internes."
+          action={
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link to="/login" className="px-5 py-2.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold ui-transition">
+                Se connecter
+              </Link>
+              <Link to="/academy" className="px-5 py-2.5 rounded-lg border border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium ui-transition">
+                Parcourir le catalogue
+              </Link>
+            </div>
+          }
+        />
       </div>
     );
   }
 
   if (loading || !data) {
-    return <div className="p-6 text-sm text-secondary">Chargement de votre tableau de bord d’apprentissage…</div>;
+    return (
+      <div className="max-w-[1240px] mx-auto space-y-8">
+        <div className="space-y-2 pb-5 border-b border-[var(--border-subtle)]">
+          <SkeletonBlock className="h-3 w-36" />
+          <SkeletonBlock className="h-8 w-72" />
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <SkeletonBlock key={i} className="h-14" />
+          ))}
+        </div>
+        <SkeletonBlock className="h-64" />
+      </div>
+    );
   }
 
   const { summary, moduleProgress, inProgressLessons, recentLessons, certificates, recommended, recentExams } = data;
@@ -171,138 +180,139 @@ export function DashboardPage() {
   const simUrl = simulatorHref('');
 
   const primaryResume = inProgressLessons[0]
-    ? { slug: inProgressLessons[0].slug, title: inProgressLessons[0].title, label: 'Reprendre le cours en cours' }
+    ? { slug: inProgressLessons[0].slug, title: inProgressLessons[0].title, label: 'Reprendre le cours' }
     : lastLocalLesson?.slug
-      ? { slug: lastLocalLesson.slug, title: lastLocalLesson.title || 'Dernière leçon ouverte', label: 'Reprendre ma dernière lecture' }
+      ? { slug: lastLocalLesson.slug, title: lastLocalLesson.title || 'Dernière leçon', label: 'Reprendre la lecture' }
       : recommended[0]
-        ? { slug: recommended[0].slug, title: recommended[0].title, label: 'Commencer la prochaine leçon' }
+        ? { slug: recommended[0].slug, title: recommended[0].title, label: 'Prochaine leçon' }
         : null;
 
+  const activeList = inProgressLessons.length > 0 ? inProgressLessons : recentLessons;
+
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-8">
-      {/* Header Banner — 100% Pedagogical */}
-      <div className="panel rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Bonjour {user.firstName} — Tableau de bord pédagogique
-          </h1>
-          <p className="text-xs text-secondary">
-            Suivez uniquement vos formations, exercices, examens et certificats. L’entraînement en marché s’effectue dans le simulateur indépendant.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {!profile?.onboardingCompleted && (
-            <Link to="/onboarding" className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">
-              Questionnaire de niveau
-            </Link>
-          )}
-          {primaryResume && (
-            <Link
-              to={`/academy/lesson/${primaryResume.slug}`}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5"
+    <div className="max-w-[1240px] mx-auto space-y-10 pb-10">
+      <PageHeader
+        kicker="Espace d’apprentissage"
+        title={`Bonjour, ${user.firstName}`}
+        description="Votre progression académique, vos exercices et vos certificats internes — séparés de vos statistiques de simulation."
+        actions={
+          <>
+            {!profile?.onboardingCompleted && (
+              <Link
+                to="/onboarding"
+                className="px-3.5 py-2 rounded-lg border border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium text-primary whitespace-nowrap ui-transition"
+              >
+                Évaluer mon niveau
+              </Link>
+            )}
+            {primaryResume && (
+              <Link
+                to={`/academy/lesson/${primaryResume.slug}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold whitespace-nowrap ui-transition"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{primaryResume.label}</span>
+              </Link>
+            )}
+            <a
+              href={simUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-secondary hover:text-primary border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] whitespace-nowrap ui-transition"
             >
-              <Play className="w-3.5 h-3.5" />
-              <span>{primaryResume.label}</span>
-            </Link>
-          )}
-          <a
-            href={simUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5"
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>OUVRIR LE SIMULATEUR</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-          </a>
-        </div>
-      </div>
+              <span>Simulateur</span>
+              <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+            </a>
+          </>
+        }
+      />
 
-      {/* 1. Ma progression globale & résultats pédagogiques */}
-      <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="panel rounded-xl p-4">
-          <div className="text-[11px] text-muted">Progression globale</div>
-          <div className="text-2xl font-bold font-mono-num mt-1 text-blue-400">{globalPct}%</div>
-          <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] mt-2 overflow-hidden">
-            <div className="h-full bg-blue-500 transition-all" style={{ width: `${globalPct}%` }} />
+      {/* Single flat horizontal KPI ribbon divided by hairlines */}
+      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-y-6 gap-x-6 pb-8 border-b border-[var(--border-subtle)]">
+        <div className="space-y-1">
+          <div className="text-xs text-muted">Progression</div>
+          <div className="font-mono-num text-2xl font-semibold text-primary">{globalPct}%</div>
+          <div className="h-1 rounded-full bg-[var(--bg-hover)] overflow-hidden mt-2">
+            <div className="h-full bg-[var(--accent)]" style={{ width: `${globalPct}%` }} />
           </div>
         </div>
-        <div className="panel rounded-xl p-4">
-          <div className="text-[11px] text-muted">Leçons validées</div>
-          <div className="text-xl font-bold font-mono-num mt-1">
-            {summary.completedLessons} / {summary.totalLessons}
+        <div className="space-y-1 lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+          <div className="text-xs text-muted">Leçons validées</div>
+          <div className="font-mono-num text-2xl font-semibold text-primary">
+            {summary.completedLessons}<span className="text-muted text-base font-normal">/{summary.totalLessons}</span>
           </div>
-          <div className="text-[11px] text-secondary mt-1">{summary.remainingLessons} restantes</div>
+          <div className="text-[11px] text-secondary">{summary.remainingLessons} restantes</div>
         </div>
-        <div className="panel rounded-xl p-4">
-          <div className="text-[11px] text-muted">Formations terminées</div>
-          <div className="text-xl font-bold font-mono-num mt-1">
-            {summary.completedModules} / {summary.totalModules}
+        <div className="space-y-1 lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+          <div className="text-xs text-muted">Modules complets</div>
+          <div className="font-mono-num text-2xl font-semibold text-primary">
+            {summary.completedModules}<span className="text-muted text-base font-normal">/{summary.totalModules}</span>
           </div>
-          <div className="text-[11px] text-secondary mt-1">Modules complets</div>
+          <div className="text-[11px] text-secondary">Cursus structuré</div>
         </div>
-        <div className="panel rounded-xl p-4">
-          <div className="text-[11px] text-muted">Temps d’étude</div>
-          <div className="text-xl font-bold font-mono-num mt-1">{summary.learningMinutes} min</div>
-          <div className="text-[11px] text-secondary mt-1 flex items-center gap-1">
-            <Clock className="w-3 h-3" /> Lecture suivie
-          </div>
+        <div className="space-y-1 lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+          <div className="text-xs text-muted">Temps d’étude</div>
+          <div className="font-mono-num text-2xl font-semibold text-primary">{summary.learningMinutes} min</div>
+          <div className="text-[11px] text-secondary">Lecture active</div>
         </div>
-        <div className="panel rounded-xl p-4">
-          <div className="text-[11px] text-muted">Moyenne QCM</div>
-          <div className="text-xl font-bold font-mono-num mt-1 text-emerald-400">
+        <div className="space-y-1 lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+          <div className="text-xs text-muted">Moyenne QCM</div>
+          <div className="font-mono-num text-2xl font-semibold text-emerald-400">
             {summary.avgQuizScore !== null ? `${summary.avgQuizScore}%` : '—'}
           </div>
-          <div className="text-[11px] text-secondary mt-1">{summary.lessonExercisesPassed} exercices réussis</div>
+          <div className="text-[11px] text-secondary">{summary.lessonExercisesPassed} exercices réussis</div>
         </div>
-        <div className="panel rounded-xl p-4">
-          <div className="text-[11px] text-muted">Examens &amp; certificats</div>
-          <div className="text-xl font-bold font-mono-num mt-1 text-amber-400">
-            {summary.examsPassed} / {summary.totalModules}
+        <div className="space-y-1 lg:pl-6 lg:border-l lg:border-[var(--border-subtle)]">
+          <div className="text-xs text-muted">Certificats</div>
+          <div className="font-mono-num text-2xl font-semibold text-primary">
+            {summary.examsPassed}<span className="text-muted text-base font-normal">/{summary.totalModules}</span>
           </div>
-          <div className="text-[11px] text-secondary mt-1">{summary.examsAttempted} tentés (seuil 70%)</div>
+          <div className="text-[11px] text-secondary">Seuil examen 70%</div>
         </div>
       </section>
 
-      {/* 2. Cours en cours + Objectifs d'apprentissage */}
-      <div className="grid lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-8 panel rounded-2xl p-5 space-y-4">
+      {/* Main split: Recent / Active lessons + Personal Learning Goal */}
+      <div className="grid lg:grid-cols-12 gap-10">
+        <section className="lg:col-span-8 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-blue-400" />
-              <span>Mes cours en cours &amp; derniers cours consultés</span>
+            <h2 className="font-display text-lg font-semibold text-primary">
+              Cours en cours &amp; lectures récentes
             </h2>
-            <Link to="/academy" className="text-xs text-blue-400 hover:underline">
-              Tout le catalogue →
+            <Link to="/academy" className="text-xs font-medium text-[var(--accent)] hover:underline inline-flex items-center gap-1">
+              <span>Catalogue</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          {inProgressLessons.length === 0 && recentLessons.length === 0 ? (
-            <div className="p-6 rounded-xl border border-dashed border-[var(--border-subtle)] text-center text-xs text-secondary space-y-2">
-              <p>Vous n’avez pas encore commencé de leçon.</p>
-              <Link to="/academy" className="inline-flex items-center gap-1.5 text-blue-400 font-semibold hover:underline">
-                Ouvrir le Module 1 — Les fondamentaux des marchés →
+          {activeList.length === 0 ? (
+            <div className="py-10 px-6 rounded-xl bg-[var(--bg-subtle)] text-center space-y-2">
+              <p className="text-sm text-secondary">Vous n’avez pas encore ouvert de leçon.</p>
+              <Link to="/academy" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] hover:underline">
+                Ouvrir le Module 1 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           ) : (
-            <div className="grid sm:grid-cols-2 gap-3">
-              {(inProgressLessons.length > 0 ? inProgressLessons : recentLessons).slice(0, 6).map((l) => (
+            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+              {activeList.slice(0, 6).map((l) => (
                 <Link
                   key={l.slug}
                   to={`/academy/lesson/${l.slug}`}
-                  className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-blue-500/40 transition flex flex-col gap-2"
+                  className="py-3.5 flex items-center justify-between gap-4 hover:bg-[var(--bg-subtle)] px-2 -mx-2 rounded-lg ui-transition group"
                 >
-                  <div className="flex items-center justify-between text-[10px] text-muted">
-                    <span>Module {l.moduleNumber}</span>
-                    <span className="font-mono-num">{l.readingPct}% lu</span>
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-muted">Module {l.moduleNumber}</div>
+                    <div className="text-sm font-medium text-primary group-hover:text-[var(--accent)] truncate ui-transition">
+                      {l.title}
+                    </div>
                   </div>
-                  <div className="font-semibold text-xs leading-snug text-primary">{l.title}</div>
-                  <div className="h-1.5 rounded-full bg-[var(--bg-app)] overflow-hidden">
-                    <div
-                      className={`h-full ${l.readingPct >= 100 ? 'bg-emerald-500' : 'bg-blue-500'}`}
-                      style={{ width: `${Math.min(100, Math.max(4, l.readingPct))}%` }}
-                    />
+                  <div className="flex items-center gap-4 shrink-0">
+                    <div className="hidden sm:block w-24 h-1 rounded-full bg-[var(--bg-hover)] overflow-hidden">
+                      <div
+                        className={`h-full ${l.readingPct >= 100 ? 'bg-emerald-500' : 'bg-[var(--accent)]'}`}
+                        style={{ width: `${Math.min(100, Math.max(4, l.readingPct))}%` }}
+                      />
+                    </div>
+                    <span className="font-mono-num text-xs text-secondary w-9 text-right">{l.readingPct}%</span>
                   </div>
                 </Link>
               ))}
@@ -310,18 +320,15 @@ export function DashboardPage() {
           )}
         </section>
 
-        {/* Mes objectifs d'apprentissage */}
-        <section className="lg:col-span-4 panel rounded-2xl p-5 space-y-4">
+        {/* Personal Learning Goals */}
+        <section className="lg:col-span-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold flex items-center gap-2">
-              <Target className="w-4 h-4 text-emerald-400" />
-              <span>Mes objectifs</span>
-            </h2>
+            <h2 className="font-display text-lg font-semibold text-primary">Objectifs personnels</h2>
             <button
               onClick={() => setEditingGoal((v) => !v)}
-              className="text-xs text-blue-400 hover:underline"
+              className="text-xs font-medium text-[var(--accent)] hover:underline"
             >
-              {editingGoal ? 'Fermer' : 'Modifier'}
+              {editingGoal ? 'Annuler' : 'Modifier'}
             </button>
           </div>
 
@@ -336,7 +343,7 @@ export function DashboardPage() {
                   focusTrack: String(fd.get('focusTrack') || 'Progression complète'),
                 });
               }}
-              className="space-y-3 text-xs"
+              className="space-y-3 text-xs pt-2 border-t border-[var(--border-subtle)]"
             >
               <label className="block space-y-1">
                 <span className="text-secondary">Leçons par semaine</span>
@@ -346,11 +353,11 @@ export function DashboardPage() {
                   min={1}
                   max={20}
                   defaultValue={goal.weeklyLessons}
-                  className="w-full rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] px-3 py-2 font-mono-num"
+                  className="w-full rounded-lg bg-[var(--bg-panel)] border border-[var(--border-strong)] px-3 py-2 font-mono-num"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-secondary">Minutes d’étude par jour</span>
+                <span className="text-secondary">Minutes par jour</span>
                 <input
                   name="dailyMinutes"
                   type="number"
@@ -358,98 +365,100 @@ export function DashboardPage() {
                   max={240}
                   step={5}
                   defaultValue={goal.dailyMinutes}
-                  className="w-full rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] px-3 py-2 font-mono-num"
+                  className="w-full rounded-lg bg-[var(--bg-panel)] border border-[var(--border-strong)] px-3 py-2 font-mono-num"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-secondary">Cap prioritaire</span>
+                <span className="text-secondary">Priorité</span>
                 <input
                   name="focusTrack"
                   type="text"
                   defaultValue={goal.focusTrack}
-                  className="w-full rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] px-3 py-2"
+                  className="w-full rounded-lg bg-[var(--bg-panel)] border border-[var(--border-strong)] px-3 py-2"
                 />
               </label>
-              <button type="submit" className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold">
-                Enregistrer mes objectifs
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-semibold ui-transition"
+              >
+                Enregistrer
               </button>
             </form>
           ) : (
-            <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between">
+            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] text-sm">
+              <div className="py-3.5 flex items-center justify-between gap-2">
                 <span className="text-secondary">Rythme hebdomadaire</span>
-                <strong className="font-mono-num text-primary">{goal.weeklyLessons} leçons / sem.</strong>
+                <span className="font-mono-num font-medium text-primary">{goal.weeklyLessons} leçons</span>
               </div>
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between">
+              <div className="py-3.5 flex items-center justify-between gap-2">
                 <span className="text-secondary">Routine quotidienne</span>
-                <strong className="font-mono-num text-primary">{goal.dailyMinutes} min / jour</strong>
+                <span className="font-mono-num font-medium text-primary">{goal.dailyMinutes} min</span>
               </div>
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
-                <span className="text-secondary">Priorité</span>
-                <strong className="text-blue-400 text-right">{goal.focusTrack}</strong>
+              <div className="py-3.5 flex items-center justify-between gap-2">
+                <span className="text-secondary">Cap prioritaire</span>
+                <span className="font-medium text-[var(--accent)] text-right">{goal.focusTrack}</span>
               </div>
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between">
-                <span className="text-secondary">Exercices pratiques validés</span>
-                <strong className="font-mono-num text-emerald-400">
+              <div className="py-3.5 flex items-center justify-between gap-2">
+                <span className="text-secondary">Exercices réussis</span>
+                <span className="font-mono-num font-medium text-emerald-400">
                   {summary.lessonExercisesPassed + summary.guidedExercisesPassed}
-                </strong>
+                </span>
               </div>
             </div>
           )}
         </section>
       </div>
 
-      {/* 3. Mes formations (10 modules) */}
-      <section className="panel rounded-2xl p-5 space-y-4">
+      {/* Curriculum Progress Ledger */}
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-blue-400" />
-            <span>Mes formations ({summary.totalModules} modules structurés)</span>
+          <h2 className="font-display text-lg font-semibold text-primary">
+            Mes formations ({summary.totalModules} modules)
           </h2>
-          <Link to="/paths" className="text-xs text-blue-400 hover:underline flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5" /> Parcours par niveau
+          <Link to="/paths" className="text-xs font-medium text-[var(--accent)] hover:underline">
+            Voir les parcours
           </Link>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
           {moduleProgress.map((m) => {
             const pct = m.lessonsCount > 0 ? Math.round((m.completedCount / m.lessonsCount) * 100) : 0;
             return (
               <Link
                 key={m.id}
                 to={`/academy/module/${m.slug}`}
-                className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-blue-500/40 transition space-y-2.5 flex flex-col justify-between"
+                className="py-3.5 px-2 -mx-2 rounded-lg hover:bg-[var(--bg-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-6 group ui-transition"
               >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px]">
-                    <span className="text-blue-400 font-semibold uppercase tracking-wide">
-                      Module {m.moduleNumber} • {m.trackLevelLabel}
-                    </span>
-                    {m.examPassed && (
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
-                        <CheckCircle2 className="w-3 h-3" /> Validé
-                      </span>
-                    )}
+                <div className="flex items-baseline gap-4 min-w-0">
+                  <span className="font-mono-num text-xs text-muted w-6 shrink-0">
+                    {String(m.moduleNumber).padStart(2, '0')}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-primary group-hover:text-[var(--accent)] truncate ui-transition">
+                      {m.title}
+                    </div>
+                    <div className="text-[11px] text-muted mt-0.5">
+                      {m.trackLevelLabel} · ~{Math.round((m.estimatedMinutes / 60) * 10) / 10} h
+                      {m.examScore !== null ? ` · Examen ${m.examScore}%` : ''}
+                    </div>
                   </div>
-                  <div className="font-semibold text-sm text-primary leading-snug">{m.title}</div>
                 </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-secondary font-mono-num">
-                    <span>{m.completedCount} / {m.lessonsCount} leçons</span>
-                    <span>{pct}%</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-[var(--bg-app)] overflow-hidden">
+
+                <div className="flex items-center gap-4 pl-10 sm:pl-0 shrink-0">
+                  {m.examPassed && (
+                    <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Validé
+                    </span>
+                  )}
+                  <div className="w-24 h-1 rounded-full bg-[var(--bg-hover)] overflow-hidden">
                     <div
-                      className={`h-full transition-all ${pct === 100 ? 'bg-emerald-500' : 'bg-blue-500'}`}
+                      className={`h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-[var(--accent)]'}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-muted pt-0.5">
-                    <span>Durée est. ~{Math.round(m.estimatedMinutes / 60 * 10) / 10} h</span>
-                    <span>
-                      {m.examScore !== null ? `Examen : ${m.examScore}%` : 'Examen non passé'}
-                    </span>
-                  </div>
+                  <span className="font-mono-num text-xs text-secondary w-12 text-right">
+                    {m.completedCount}/{m.lessonsCount}
+                  </span>
                 </div>
               </Link>
             );
@@ -457,65 +466,50 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* 4. Examens récents, Certificats internes & Recommandations */}
-      <div className="grid lg:grid-cols-3 gap-5">
-        <section className="panel rounded-2xl p-5 space-y-3">
-          <h2 className="text-sm font-bold flex items-center gap-2">
+      {/* Bottom 3-column open layout: Certificates, Recent Exams, Recommendations */}
+      <div className="grid lg:grid-cols-3 gap-10">
+        <section className="space-y-3">
+          <h2 className="font-display text-base font-semibold text-primary flex items-center gap-2">
             <Award className="w-4 h-4 text-amber-400" />
-            <span>Mes certificats internes</span>
+            <span>Certificats internes</span>
           </h2>
           {certificates.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-dashed border-[var(--border-subtle)] text-xs text-secondary leading-relaxed">
-              Réussissez l’examen final d’un module (score minimum 70%) pour débloquer son certificat interne nominatif.
-            </div>
+            <p className="text-xs text-secondary leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
+              Validez l’examen final d’un module (score minimum 70%) pour obtenir votre attestation interne.
+            </p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
               {certificates.map((c) => (
-                <Link
-                  key={c.slug}
-                  to={`/academy/module/${c.slug}`}
-                  className="block p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 hover:border-amber-400/50 transition"
-                >
-                  <div className="flex items-center justify-between text-[10px] text-amber-300 font-semibold">
-                    <span>Certificat Module {c.moduleNumber}</span>
+                <Link key={c.slug} to={`/academy/module/${c.slug}`} className="block py-3 hover:text-[var(--accent)] ui-transition">
+                  <div className="flex items-center justify-between text-xs text-amber-400 font-medium">
+                    <span>Module {c.moduleNumber}</span>
                     <span className="font-mono-num">{c.score}%</span>
                   </div>
-                  <div className="text-xs font-semibold text-primary mt-1">{c.title}</div>
-                  <div className="text-[10px] text-muted mt-0.5">
-                    Délivré le {new Date(c.date).toLocaleDateString('fr-FR')}
-                  </div>
+                  <div className="text-sm font-medium text-primary mt-0.5">{c.title}</div>
+                  <div className="text-[11px] text-muted mt-0.5">{new Date(c.date).toLocaleDateString('fr-FR')}</div>
                 </Link>
               ))}
             </div>
           )}
         </section>
 
-        <section className="panel rounded-2xl p-5 space-y-3">
-          <h2 className="text-sm font-bold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>Mes derniers examens</span>
-          </h2>
+        <section className="space-y-3">
+          <h2 className="font-display text-base font-semibold text-primary">Examens récents</h2>
           {recentExams.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-dashed border-[var(--border-subtle)] text-xs text-secondary">
-              Aucun examen final tenté pour l’instant.
-            </div>
+            <p className="text-xs text-secondary leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
+              Aucun examen final tenté pour le moment.
+            </p>
           ) : (
-            <div className="space-y-2">
-              {recentExams.map((e, idx) => (
-                <Link
-                  key={`${e.moduleSlug}-${idx}`}
-                  to={`/academy/module/${e.moduleSlug}`}
-                  className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs hover:border-blue-500/40"
-                >
+            <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+              {recentExams.map((e, i) => (
+                <Link key={`${e.moduleSlug}-${i}`} to={`/academy/module/${e.moduleSlug}`} className="py-3 flex items-center justify-between gap-3 group">
                   <div className="min-w-0">
-                    <div className="font-semibold truncate">Mod. {e.moduleNumber} — {e.moduleTitle}</div>
-                    <div className="text-[10px] text-muted">{new Date(e.createdAt).toLocaleDateString('fr-FR')}</div>
+                    <div className="text-sm font-medium text-primary truncate group-hover:text-[var(--accent)] ui-transition">
+                      Mod. {e.moduleNumber} — {e.moduleTitle}
+                    </div>
+                    <div className="text-[11px] text-muted">{new Date(e.createdAt).toLocaleDateString('fr-FR')}</div>
                   </div>
-                  <span
-                    className={`font-mono-num font-bold px-2 py-0.5 rounded shrink-0 ${
-                      e.passed ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'
-                    }`}
-                  >
+                  <span className={`font-mono-num text-xs font-semibold shrink-0 ${e.passed ? 'text-emerald-400' : 'text-red-400'}`}>
                     {e.score}%
                   </span>
                 </Link>
@@ -524,24 +518,18 @@ export function DashboardPage() {
           )}
         </section>
 
-        <section className="panel rounded-2xl p-5 space-y-3">
-          <h2 className="text-sm font-bold flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-blue-400" />
-            <span>Recommandations pour vous</span>
-          </h2>
-          <div className="space-y-2">
+        <section className="space-y-3">
+          <h2 className="font-display text-base font-semibold text-primary">À étudier ensuite</h2>
+          <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
             {recommended.map((r) => (
-              <Link
-                key={r.slug}
-                to={`/academy/lesson/${r.slug}`}
-                className="block p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-blue-500/40 transition"
-              >
-                <div className="flex items-center justify-between text-[10px] text-muted">
+              <Link key={r.slug} to={`/academy/lesson/${r.slug}`} className="block py-3 group">
+                <div className="text-[11px] text-muted flex items-center justify-between">
                   <span>Module {r.moduleNumber}</span>
                   <span className="font-mono-num">{r.estimatedMinutes} min</span>
                 </div>
-                <div className="text-xs font-semibold text-primary mt-0.5 leading-snug">{r.title}</div>
-                {r.chapterTitle && <div className="text-[10px] text-secondary mt-0.5 truncate">{r.chapterTitle}</div>}
+                <div className="text-sm font-medium text-primary group-hover:text-[var(--accent)] mt-0.5 leading-snug ui-transition">
+                  {r.title}
+                </div>
               </Link>
             ))}
           </div>

@@ -5,18 +5,20 @@ import { useMarket, useQuote } from '../contexts/MarketContext.js';
 import type { Asset, MarketCategory } from '@meridian/shared';
 import { apiFetch } from '../lib/api.js';
 
+import { FreshnessLabel } from '../components/ui/Primitives.js';
+
 function MarketRow({ asset }: { asset: Asset }) {
   const q = useQuote(asset.symbol);
   const up = (q?.changePct24h ?? 0) >= 0;
 
   return (
-    <tr className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]/40 text-xs">
+    <tr className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]/40 text-xs ui-transition">
       <td className="px-4 py-3 font-semibold">
-        <div>{asset.displaySymbol}</div>
+        <div className="text-primary">{asset.displaySymbol}</div>
         <div className="text-[11px] text-muted font-normal">{asset.name}</div>
       </td>
       <td className="px-3 py-3 capitalize text-secondary">{asset.category.replace('_', ' ')}</td>
-      <td className="px-3 py-3 font-mono-num font-semibold">
+      <td className="px-3 py-3 font-mono-num font-semibold text-primary">
         {q && q.price > 0 ? q.price.toFixed(asset.decimals) : '—'}
       </td>
       <td className="px-3 py-3 font-mono-num text-secondary">
@@ -32,23 +34,15 @@ function MarketRow({ asset }: { asset: Asset }) {
         {q && q.price > 0 ? `${up ? '+' : ''}${q.changePct24h.toFixed(2)}%` : '—'}
       </td>
       <td className="px-3 py-3">
-        {q?.freshness === 'REALTIME' ? (
-          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px]">Temps réel</span>
-        ) : q?.freshness === 'DELAYED' ? (
-          <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px]">Différée</span>
-        ) : q?.freshness === 'HISTORICAL' ? (
-          <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 text-[10px]">Fermé / Hist.</span>
-        ) : (
-          <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 text-[10px]">Indisponible</span>
-        )}
+        <FreshnessLabel freshness={q?.freshness} timestamp={q?.timestamp} />
       </td>
       <td className="px-4 py-3 text-right">
         <Link
           to={`/simulator/terminal?symbol=${asset.symbol}`}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px]"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] whitespace-nowrap ui-transition"
         >
           <CandlestickChart className="w-3.5 h-3.5" />
-          <span>Ouvrir Terminal</span>
+          <span>Ouvrir</span>
         </Link>
       </td>
     </tr>
@@ -75,22 +69,23 @@ export function MarketsPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      <div className="panel rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="max-w-[1360px] mx-auto space-y-6 pb-8">
+      <div className="pb-5 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Marchés Financiers en Temps Réel</h1>
+          <div className="text-xs font-medium text-emerald-400">Cotations en direct</div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary mt-0.5">Marchés financiers</h1>
           <p className="text-xs text-secondary mt-1">
-            Cotations authentiques issues de Binance WebSocket, Yahoo Finance et de la Banque Centrale Européenne (BCE).
+            Flux authentiques issus de Binance WebSocket, Yahoo Finance et de la Banque Centrale Européenne (BCE).
           </p>
         </div>
 
         {ecb?.rates && (
-          <div className="panel-elevated rounded-xl px-4 py-2.5 text-xs space-y-1">
-            <div className="text-[11px] text-blue-400 font-semibold">Taux de référence BCE ({ecb.date}) — Base EUR</div>
-            <div className="flex flex-wrap gap-3 font-mono-num">
+          <div className="text-xs space-y-1">
+            <div className="text-[11px] text-sky-400 font-medium">Référence BCE ({ecb.date}) · Base EUR</div>
+            <div className="flex flex-wrap gap-3 font-mono-num text-secondary">
               {Object.entries(ecb.rates).map(([k, v]) => (
                 <span key={k}>
-                  {k}: <strong>{v}</strong>
+                  {k} <strong className="text-primary">{v}</strong>
                 </span>
               ))}
             </div>

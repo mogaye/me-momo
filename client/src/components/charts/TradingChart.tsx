@@ -203,12 +203,12 @@ export function TradingChart({
     if (!el) return;
 
     const isLight = document.documentElement.classList.contains('light');
-    const bgColor = isLight ? '#ffffff' : '#0b111c';
+    const bgColor = isLight ? '#ffffff' : '#05070a';
     const textColor = isLight ? '#475569' : '#94a3b8';
     const gridColor = showGrid
       ? isLight
-        ? 'rgba(15, 23, 42, 0.06)'
-        : 'rgba(148, 163, 184, 0.08)'
+        ? 'rgba(15, 23, 42, 0.05)'
+        : 'rgba(148, 163, 184, 0.055)'
       : 'transparent';
 
     const subPanesCount = indicators.filter((ind) => ind.enabled && ind.pane === 'sub').length;
@@ -229,15 +229,15 @@ export function TradingChart({
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: 'rgba(59, 130, 246, 0.5)', width: 1 },
-        horzLine: { color: 'rgba(59, 130, 246, 0.5)', width: 1 },
+        vertLine: { color: 'rgba(56, 189, 248, 0.45)', width: 1 },
+        horzLine: { color: 'rgba(56, 189, 248, 0.45)', width: 1 },
       },
       rightPriceScale: {
-        borderColor: isLight ? '#cbd5e1' : '#1e293b',
+        borderColor: isLight ? '#cbd5e1' : 'rgba(148, 163, 184, 0.14)',
         autoScale: true,
       },
       timeScale: {
-        borderColor: isLight ? '#cbd5e1' : '#1e293b',
+        borderColor: isLight ? '#cbd5e1' : 'rgba(148, 163, 184, 0.14)',
         timeVisible: true,
         secondsVisible: timeframe === '1s' || timeframe === '1m',
       },

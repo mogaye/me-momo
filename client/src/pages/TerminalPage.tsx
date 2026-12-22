@@ -36,6 +36,7 @@ import { useAuth } from '../contexts/AuthContext.js';
 import { useMarket, useQuote } from '../contexts/MarketContext.js';
 import { apiFetch } from '../lib/api.js';
 import { TradingChart } from '../components/charts/TradingChart.js';
+import { FreshnessLabel } from '../components/ui/Primitives.js';
 
 interface WatchlistItem {
   id: string;
@@ -578,8 +579,8 @@ export function TerminalPage() {
   return (
     <div className="space-y-3">
       {/* Top Account & Layout Control Strip */}
-      <div className="panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="panel rounded-lg px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-3.5">
           {user && summary ? (
             <>
               <div className="flex items-center gap-1.5">
@@ -591,7 +592,7 @@ export function TerminalPage() {
                     await apiFetch(`/trading/accounts/${id}/activate`, { method: 'POST' });
                     await refreshPortfolio(id);
                   }}
-                  className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-2 py-1 font-semibold text-xs"
+                  className="bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-md px-2.5 py-1 font-medium text-xs outline-none focus:border-emerald-500/60"
                 >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -601,46 +602,48 @@ export function TerminalPage() {
                 </select>
                 <button
                   onClick={() => setAccountModalOpen(true)}
-                  className="p-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-blue-500"
+                  className="p-1.5 rounded-md border border-[var(--border-subtle)] hover:border-emerald-500/60 hover:bg-[var(--bg-hover)] text-secondary hover:text-primary ui-transition"
                   title="Créer un compte virtuel"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => void handleResetAccount()}
-                  className="p-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-amber-500 text-amber-400"
+                  className="p-1.5 rounded-md border border-[var(--border-subtle)] hover:border-amber-500/60 hover:bg-[var(--bg-hover)] text-amber-400 ui-transition"
                   title="Réinitialiser le capital"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 font-mono-num">
+              <div className="hidden sm:block h-4 w-px bg-[var(--border-subtle)]" />
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-num">
                 <div>
-                  <span className="text-muted">Solde : </span>
-                  <strong>{summary.account.balance.toFixed(2)} {summary.account.baseCurrency}</strong>
+                  <span className="text-muted font-sans">Solde </span>
+                  <strong className="text-primary">{summary.account.balance.toFixed(2)} {summary.account.baseCurrency}</strong>
                 </div>
                 <div>
-                  <span className="text-muted">Équité : </span>
-                  <strong>{liveSummaryMetrics?.equity.toFixed(2)}</strong>
+                  <span className="text-muted font-sans">Équité </span>
+                  <strong className="text-primary">{liveSummaryMetrics?.equity.toFixed(2)}</strong>
                 </div>
                 <div>
-                  <span className="text-muted">Marge util. : </span>
-                  <strong>{summary.marginUsed.toFixed(2)}</strong>
+                  <span className="text-muted font-sans">Marge util. </span>
+                  <strong className="text-secondary">{summary.marginUsed.toFixed(2)}</strong>
                 </div>
                 <div>
-                  <span className="text-muted">Marge disp. : </span>
-                  <strong className="text-blue-400">{summary.freeMargin.toFixed(2)}</strong>
+                  <span className="text-muted font-sans">Marge libre </span>
+                  <strong className="text-sky-400">{summary.freeMargin.toFixed(2)}</strong>
                 </div>
                 <div>
-                  <span className="text-muted">P&amp;L flottant : </span>
+                  <span className="text-muted font-sans">P&amp;L flottant </span>
                   <strong className={summary.floatingPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}>
                     {summary.floatingPnl >= 0 ? '+' : ''}
                     {summary.floatingPnl.toFixed(2)}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-muted">P&amp;L réalisé : </span>
+                  <span className="text-muted font-sans">P&amp;L réalisé </span>
                   <strong className={summary.realizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}>
                     {summary.realizedPnl >= 0 ? '+' : ''}
                     {summary.realizedPnl.toFixed(2)}
@@ -650,50 +653,50 @@ export function TerminalPage() {
             </>
           ) : (
             <div className="text-amber-300 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4" />
-              <span>Mode consultation publique — </span>
-              <Link to="/login" className="text-blue-400 underline font-semibold">
-                Connectez-vous
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>Consultation publique —</span>
+              <Link to="/login" className="text-sky-400 hover:underline font-medium">
+                Se connecter
               </Link>
-              <span> pour passer des ordres virtuels avec 10 000 $.</span>
+              <span className="text-secondary">pour trader avec 10 000 $ virtuels.</span>
             </div>
           )}
         </div>
 
         {/* Workspace Layout Customization */}
         <div className="flex items-center gap-1.5">
-          <span className="text-muted hidden sm:inline items-center gap-1">
-            <LayoutGrid className="w-3.5 h-3.5 inline mr-1" /> Panneaux :
+          <span className="text-muted hidden sm:inline-flex items-center gap-1 mr-1">
+            <LayoutGrid className="w-3.5 h-3.5" />
           </span>
           <button
             onClick={() => setShowWatchlist((v) => !v)}
-            className={`px-2 py-1 rounded border ${showWatchlist ? 'bg-blue-600/20 border-blue-500/40 text-blue-300' : 'border-[var(--border-subtle)] text-muted'}`}
+            className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ui-transition ${showWatchlist ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-primary' : 'border-transparent text-muted hover:text-secondary'}`}
           >
             Actifs
           </button>
           <button
             onClick={() => setShowOrderPanel((v) => !v)}
-            className={`px-2 py-1 rounded border ${showOrderPanel ? 'bg-blue-600/20 border-blue-500/40 text-blue-300' : 'border-[var(--border-subtle)] text-muted'}`}
+            className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ui-transition ${showOrderPanel ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-primary' : 'border-transparent text-muted hover:text-secondary'}`}
           >
             Ordres
           </button>
           <button
             onClick={() => setShowPortfolioPanel((v) => !v)}
-            className={`px-2 py-1 rounded border ${showPortfolioPanel ? 'bg-blue-600/20 border-blue-500/40 text-blue-300' : 'border-[var(--border-subtle)] text-muted'}`}
+            className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ui-transition ${showPortfolioPanel ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-primary' : 'border-transparent text-muted hover:text-secondary'}`}
           >
             Positions
           </button>
           <button
             onClick={() => setMultiChart((v) => !v)}
-            className={`px-2 py-1 rounded border ${multiChart ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-300' : 'border-[var(--border-subtle)] text-muted'}`}
+            className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ui-transition ${multiChart ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'border-[var(--border-subtle)] text-muted hover:text-secondary'}`}
           >
             {multiChart ? '2 graphiques' : '1 graphique'}
           </button>
           <Link
             to="/simulator/replay"
-            className="px-2.5 py-1 rounded bg-purple-600/20 border border-purple-500/30 text-purple-300 hover:bg-purple-600/30 font-medium"
+            className="px-2.5 py-1 rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-[11px] font-medium ui-transition"
           >
-            Mode Replay
+            Replay
           </Link>
         </div>
       </div>
@@ -817,60 +820,53 @@ export function TerminalPage() {
         {/* CENTER: Live Ticker Info + Professional Chart */}
         <div className="flex-1 min-w-0 space-y-2">
           {/* Live Quote Status Header */}
-          <div className="panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-3">
+          <div className="panel rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-4">
               <div>
-                <div className="text-base font-bold">{asset.displaySymbol}</div>
+                <div className="font-display text-base font-bold tracking-tight text-primary">{asset.displaySymbol}</div>
                 <div className="text-[11px] text-muted">{asset.tradingHoursDesc}</div>
               </div>
+              <div className="h-7 w-px bg-[var(--border-subtle)]" />
               <div className="font-mono-num">
-                <div className="text-lg font-bold">
+                <div className="text-lg font-bold tracking-tight text-primary">
                   {liveQuote && liveQuote.price > 0 ? liveQuote.price.toFixed(asset.decimals) : 'Indisponible'}
                 </div>
                 <div className={`text-[11px] ${(liveQuote?.changePct24h ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                   {liveQuote && liveQuote.price > 0
-                    ? `${liveQuote.change24h >= 0 ? '+' : ''}${liveQuote.change24h.toFixed(asset.decimals)} (${liveQuote.changePct24h.toFixed(2)}%)`
+                    ? `${liveQuote.change24h >= 0 ? '+' : ''}${liveQuote.change24h.toFixed(asset.decimals)} (${liveQuote.changePct24h >= 0 ? '+' : ''}${liveQuote.changePct24h.toFixed(2)}%)`
                     : 'En attente de cotation'}
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 font-mono-num text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono-num text-[11px]">
               <div>
-                <span className="text-muted">Bid: </span>
+                <span className="text-muted font-sans">Bid </span>
                 <span className="text-emerald-400 font-semibold">
                   {liveQuote && liveQuote.bid > 0 ? liveQuote.bid.toFixed(asset.decimals) : '—'}
                 </span>
               </div>
               <div>
-                <span className="text-muted">Ask: </span>
+                <span className="text-muted font-sans">Ask </span>
                 <span className="text-red-400 font-semibold">
                   {liveQuote && liveQuote.ask > 0 ? liveQuote.ask.toFixed(asset.decimals) : '—'}
                 </span>
               </div>
               <div>
-                <span className="text-muted">Spread: </span>
-                <span>{liveQuote ? `${liveQuote.spreadBps.toFixed(1)} bps` : '—'}</span>
+                <span className="text-muted font-sans">Spread </span>
+                <span className="text-primary">{liveQuote ? `${liveQuote.spreadBps.toFixed(1)} bps` : '—'}</span>
               </div>
-              <div>
-                <span className="text-muted">MàJ: </span>
-                <span>{liveQuote ? new Date(liveQuote.timestamp).toLocaleTimeString('fr-FR') : '—'}</span>
-              </div>
-              <div>
-                <span
-                  className={`px-2 py-0.5 rounded font-sans font-semibold ${
-                    liveQuote?.marketStatus === 'OPEN'
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'bg-amber-500/15 text-amber-400'
-                  }`}
-                >
-                  {liveQuote?.marketStatus === 'OPEN'
-                    ? 'Marché Ouvert'
-                    : liveQuote?.marketStatus === 'CLOSED'
-                      ? 'Marché Fermé'
-                      : liveQuote?.marketStatus || 'Statut inconnu'}
-                </span>
-              </div>
+              <FreshnessLabel
+                freshness={liveQuote?.freshness || candlesMeta.freshness}
+                timestamp={liveQuote?.timestamp}
+              />
+              <span className="font-sans text-[11px] font-medium text-secondary">
+                {liveQuote?.marketStatus === 'OPEN'
+                  ? 'Ouvert'
+                  : liveQuote?.marketStatus === 'CLOSED'
+                    ? 'Fermé'
+                    : liveQuote?.marketStatus || 'Inconnu'}
+              </span>
             </div>
           </div>
 
