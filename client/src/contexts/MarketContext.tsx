@@ -3,7 +3,7 @@ import type { Asset, NotificationItem, Quote, ServerClockInfo } from '@meridian/
 import { apiFetch } from '../lib/api.js';
 import { useAuth } from './AuthContext.js';
 
-type ConnectionState = 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'DISCONNECTED';
+type ConnectionState = 'CONNECTING' | 'CONNECTED' | 'POLLING' | 'RECONNECTING' | 'DISCONNECTED';
 
 interface MarketContextValue {
   assets: Asset[];
@@ -47,7 +47,60 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let closed = false;
     let reconnectTimer: number | null = null;
+    let pollTimer: number | null = null;
+    let clockTimer: number | null = null;
+    let serverOffsetMs = 0;
     let attempts = 0;
+    let wsConnected = false;
+
+    const refreshQuotesRest = async () => {
+      try {
+        const list = await apiFetch<Quote[]>('/market/quotes');
+        for (const q of list) {
+          quotesRef.current.set(q.symbol, q);
+          const set = quoteListenersRef.current.get(q.symbol);
+          if (set) {
+            for (const fn of set) fn(q);
+          }
+        }
+        for (const fn of globalListenersRef.current) fn();
+        if (!wsConnected && list.length > 0) setConnectionState('POLLING');
+      } catch {
+        // ignore temporary poll failures
+      }
+    };
+
+    const syncClockRest = async () => {
+      try {
+        const info = await apiFetch<ServerClockInfo>('/market/clock');
+        serverOffsetMs = info.serverEpochMs - Date.now();
+        setClock(info);
+      } catch {
+        // ignore
+      }
+    };
+
+    const startPollingFallback = () => {
+      if (pollTimer !== null) return;
+      void refreshQuotesRest();
+      void syncClockRest();
+      pollTimer = window.setInterval(() => {
+        if (!wsConnected) void refreshQuotesRest();
+      }, 8000);
+      clockTimer = window.setInterval(() => {
+        if (!wsConnected) {
+          setClock((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  serverEpochMs: Date.now() + serverOffsetMs,
+                  serverTimeIso: new Date(Date.now() + serverOffsetMs).toISOString(),
+                }
+              : prev,
+          );
+        }
+      }, 1000);
+    };
 
     const connect = () => {
       if (closed) return;
@@ -60,6 +113,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        wsConnected = true;
         attempts = 0;
         setConnectionState('CONNECTED');
         if (subscribedRef.current.length > 0) {
@@ -78,12 +132,16 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
             accountId?: string;
           };
           if (msg.type === 'snapshot') {
-            if (msg.clock) setClock(msg.clock);
+            if (msg.clock) {
+              serverOffsetMs = msg.clock.serverEpochMs - Date.now();
+              setClock(msg.clock);
+            }
             if (msg.quotes) {
               for (const q of msg.quotes) quotesRef.current.set(q.symbol, q);
               for (const fn of globalListenersRef.current) fn();
             }
           } else if (msg.type === 'clock' && msg.clock) {
+            serverOffsetMs = msg.clock.serverEpochMs - Date.now();
             setClock(msg.clock);
           } else if (msg.type === 'quote' && msg.quote) {
             const q = msg.quote;
@@ -105,12 +163,19 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       };
 
       ws.onclose = () => {
+        wsConnected = false;
         wsRef.current = null;
         if (closed) return;
         attempts += 1;
-        setConnectionState(attempts > 3 ? 'DISCONNECTED' : 'RECONNECTING');
-        const delay = Math.min(15000, 1000 * Math.pow(1.5, Math.min(attempts, 6)));
-        reconnectTimer = window.setTimeout(connect, delay);
+        startPollingFallback();
+        if (attempts <= 3) {
+          setConnectionState('RECONNECTING');
+          const delay = Math.min(15000, 1500 * Math.pow(1.5, attempts));
+          reconnectTimer = window.setTimeout(connect, delay);
+        } else {
+          // On serverless hosts like Vercel without WebSockets, stay cleanly in REST polling mode
+          setConnectionState('POLLING');
+        }
       };
 
       ws.onerror = () => {
@@ -126,6 +191,8 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     return () => {
       closed = true;
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      if (pollTimer) window.clearInterval(pollTimer);
+      if (clockTimer) window.clearInterval(clockTimer);
       if (wsRef.current) {
         try {
           wsRef.current.close();

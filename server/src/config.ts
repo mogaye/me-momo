@@ -5,12 +5,13 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const projectRoot = path.resolve(__dirname, '..', '..');
+const defaultDataDir = process.env.VERCEL ? '/tmp/meridian-data' : path.join(projectRoot, 'data');
 
 function loadOrCreateDevSecret(): string {
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
     return process.env.SESSION_SECRET;
   }
-  const secretFile = path.join(projectRoot, 'data', '.session-secret');
+  const secretFile = path.join(defaultDataDir, '.session-secret');
   try {
     fs.mkdirSync(path.dirname(secretFile), { recursive: true });
     if (fs.existsSync(secretFile)) {
@@ -30,7 +31,7 @@ export const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   sessionSecret: loadOrCreateDevSecret(),
-  dbPath: process.env.DB_PATH ? path.resolve(projectRoot, process.env.DB_PATH) : path.join(projectRoot, 'data', 'meridian.db'),
+  dbPath: process.env.DB_PATH ? path.resolve(projectRoot, process.env.DB_PATH) : path.join(defaultDataDir, 'meridian.db'),
   finnhubApiKey: process.env.FINNHUB_API_KEY || '',
   twelveDataApiKey: process.env.TWELVEDATA_API_KEY || '',
   alphaVantageApiKey: process.env.ALPHAVANTAGE_API_KEY || '',

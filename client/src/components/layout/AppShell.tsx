@@ -212,11 +212,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border ${
               connectionState === 'CONNECTED'
                 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
-                : 'bg-red-500/10 text-red-400 border-red-500/25'
+                : connectionState === 'POLLING'
+                  ? 'bg-blue-500/10 text-blue-300 border-blue-500/25'
+                  : 'bg-red-500/10 text-red-400 border-red-500/25'
             }`}
           >
-            {connectionState === 'CONNECTED' ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-            <span>{connectionState === 'CONNECTED' ? 'Flux Live' : 'Reconnexion…'}</span>
+            {connectionState === 'CONNECTED' || connectionState === 'POLLING' ? (
+              <Wifi className="w-3.5 h-3.5" />
+            ) : (
+              <WifiOff className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {connectionState === 'CONNECTED'
+                ? 'Flux Live'
+                : connectionState === 'POLLING'
+                  ? 'Flux REST'
+                  : 'Reconnexion…'}
+            </span>
           </div>
 
           <button

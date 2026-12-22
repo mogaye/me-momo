@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/database.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
+import { marketManager } from '../market/marketManager.js';
 import { simulationEngine } from '../simulation/engine.js';
 import { replayManager } from '../simulation/replayEngine.js';
 import { evaluateUserChallenges } from '../simulation/challengesService.js';
@@ -110,13 +111,16 @@ const orderSchema = z.object({
   leverage: z.number().min(1).max(30).nullable().optional(),
 });
 
-tradingRouter.post('/orders', (req: AuthenticatedRequest, res) => {
+tradingRouter.post('/orders', async (req: AuthenticatedRequest, res) => {
   const parsed = orderSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Ordre invalide.' });
     return;
   }
   try {
+    if (!marketManager.isRunning()) {
+      await marketManager.ensureFreshQuote(parsed.data.symbol.toUpperCase());
+    }
     const result = simulationEngine.placeOrder({
       userId: req.user!.id,
       accountId: parsed.data.accountId,
@@ -185,8 +189,14 @@ tradingRouter.patch('/positions/:id', (req: AuthenticatedRequest, res) => {
   }
 });
 
-tradingRouter.post('/positions/:id/close', (req: AuthenticatedRequest, res) => {
+tradingRouter.post('/positions/:id/close', async (req: AuthenticatedRequest, res) => {
   try {
+    if (!marketManager.isRunning()) {
+      const posRow = getDb()
+        .prepare("SELECT symbol FROM positions WHERE id = ? AND user_id = ? AND status = 'OPEN'")
+        .get(String(req.params.id), req.user!.id) as { symbol: string } | undefined;
+      if (posRow) await marketManager.ensureFreshQuote(posRow.symbol);
+    }
     const partialLotSize = req.body?.partialLotSize ? Number(req.body.partialLotSize) : undefined;
     const out = simulationEngine.closePosition({
       userId: req.user!.id,

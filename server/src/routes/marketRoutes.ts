@@ -14,11 +14,17 @@ marketRouter.get('/assets', (_req, res) => {
   res.json(marketManager.getAssets());
 });
 
-marketRouter.get('/quotes', (_req, res) => {
+marketRouter.get('/quotes', async (_req, res) => {
+  if (!marketManager.isRunning()) {
+    await marketManager.ensureFreshQuotes();
+  }
   res.json(marketManager.getQuotes());
 });
 
-marketRouter.get('/quotes/:symbol', (req, res) => {
+marketRouter.get('/quotes/:symbol', async (req, res) => {
+  if (!marketManager.isRunning()) {
+    await marketManager.ensureFreshQuote(req.params.symbol);
+  }
   const q = marketManager.getQuote(req.params.symbol);
   if (!q) {
     res.status(404).json({ error: 'Cotation indisponible pour cet instrument.' });
@@ -48,8 +54,8 @@ marketRouter.get('/candles/:symbol', async (req, res) => {
   }
 });
 
-marketRouter.get('/ecb', (_req, res) => {
-  res.json(marketManager.getEcbRates() ?? { available: false });
+marketRouter.get('/ecb', async (_req, res) => {
+  res.json((await marketManager.ensureEcbRates()) ?? { available: false });
 });
 
 marketRouter.get('/calendar', async (_req, res) => {

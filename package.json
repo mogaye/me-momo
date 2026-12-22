@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Meridian — Plateforme professionnelle d'apprentissage et de simulation de trading en temps réel",
+  "engines": {
+    "node": "24.x"
+  },
   "workspaces": [
     "shared",
     "server",
@@ -15,10 +18,12 @@
     "test": "vitest run",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
   },
+  "dependencies": {
+    "typescript": "^5.8.2"
+  },
   "devDependencies": {
     "concurrently": "^9.1.2",
     "tsx": "^4.19.3",
-    "typescript": "^5.8.2",
     "vitest": "^3.1.1"
   }
 }

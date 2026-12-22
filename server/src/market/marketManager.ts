@@ -21,6 +21,79 @@ class MarketManager {
   private started = false;
   private logs: ProviderLogEntry[] = [];
   private candleCache = new Map<string, { fetchedAt: number; candles: Candle[] }>();
+  private lastRestQuotesFetchAt = 0;
+  private refreshingQuotesPromise: Promise<void> | null = null;
+
+  private handleIncomingQuote = (quote: Quote) => {
+    this.quotes.set(quote.symbol, quote);
+    for (const fn of this.listeners) {
+      try {
+        fn(quote);
+      } catch {
+        // isolate subscriber failures
+      }
+    }
+  };
+
+  isRunning(): boolean {
+    return this.started;
+  }
+
+  ensureAdapters() {
+    if (this.assets.size === 0) this.loadAssetsFromDb();
+    const assets = Array.from(this.assets.values());
+    if (!this.binance) {
+      this.binance = new BinanceAdapter(assets, this.handleIncomingQuote);
+    }
+    if (!this.yahoo) {
+      this.yahoo = new YahooAdapter(assets, this.handleIncomingQuote);
+    }
+  }
+
+  async ensureFreshQuotes() {
+    this.ensureAdapters();
+    if (this.started && this.quotes.size > 0) return;
+    if (Date.now() - this.lastRestQuotesFetchAt < 12_000 && this.quotes.size > 0) return;
+    if (!this.refreshingQuotesPromise) {
+      this.refreshingQuotesPromise = (async () => {
+        try {
+          await Promise.allSettled([
+            this.binance?.bootstrapRestTickers(),
+            this.yahoo?.pollAllQuotes(),
+          ]);
+          this.lastRestQuotesFetchAt = Date.now();
+        } finally {
+          this.refreshingQuotesPromise = null;
+        }
+      })();
+    }
+    await this.refreshingQuotesPromise;
+  }
+
+  async ensureFreshQuote(symbol: string) {
+    this.ensureAdapters();
+    const asset = this.getAsset(symbol);
+    if (!asset) return;
+    const existing = this.quotes.get(asset.symbol);
+    if (existing && Date.now() - existing.timestamp < 10_000 && existing.freshness !== 'UNAVAILABLE') return;
+    if (asset.provider === 'binance' && this.binance) {
+      await this.binance.bootstrapRestTickers();
+    } else if (asset.provider === 'yahoo' && this.yahoo) {
+      try {
+        const q = await this.yahoo.fetchSingleQuote(asset);
+        if (q) this.handleIncomingQuote(q);
+      } catch {
+        // leave unavailable so execution fails safely
+      }
+    }
+  }
+
+  async ensureEcbRates() {
+    if (!this.frankfurter.latest || Date.now() - this.frankfurter.latest.fetchedAt > 30 * 60_000) {
+      await this.frankfurter.fetchLatest();
+    }
+    return this.frankfurter.latest;
+  }
 
   loadAssetsFromDb(): Asset[] {
     const db = getDb();
@@ -61,19 +134,8 @@ class MarketManager {
     this.started = true;
     const assets = this.loadAssetsFromDb();
 
-    const handleQuote = (quote: Quote) => {
-      this.quotes.set(quote.symbol, quote);
-      for (const fn of this.listeners) {
-        try {
-          fn(quote);
-        } catch {
-          // isolate subscriber failures
-        }
-      }
-    };
-
-    this.binance = new BinanceAdapter(assets, handleQuote);
-    this.yahoo = new YahooAdapter(assets, handleQuote);
+    this.binance = new BinanceAdapter(assets, this.handleIncomingQuote);
+    this.yahoo = new YahooAdapter(assets, this.handleIncomingQuote);
 
     this.addLog('MarketManager', 'info', `Démarrage flux marché (${assets.length} instruments actifs)`);
     await Promise.allSettled([
@@ -174,6 +236,7 @@ class MarketManager {
   }): Promise<{ candles: Candle[]; source: string; freshness: Quote['freshness'] | 'HISTORICAL' }> {
     const asset = this.getAsset(params.symbol);
     if (!asset) throw new Error(`Instrument inconnu: ${params.symbol}`);
+    this.ensureAdapters();
 
     if (!asset.supportedTimeframes.includes(params.timeframe)) {
       throw new Error(`Unité de temps ${params.timeframe} non disponible pour ${asset.displaySymbol}`);
