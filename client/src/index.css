@@ -32,6 +32,23 @@ html.light {
   --warn: #d97706;
 }
 
+.simulator-theme {
+  --bg-app: #04070d;
+  --bg-panel: #090e18;
+  --bg-elevated: #0f1726;
+  --bg-hover: #162238;
+  --border-subtle: #1b2840;
+  --border-strong: #293b5c;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #38bdf8;
+  --bull: #10b981;
+  --bear: #ef4444;
+  --warn: #f59e0b;
+  color-scheme: dark;
+}
+
 html.text-sm {
   font-size: 14px;
 }

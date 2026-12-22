@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -24,6 +24,7 @@ import type {
   LessonProgress,
 } from '@meridian/shared';
 import { apiFetch } from '../../lib/api.js';
+import { simulatorHref } from '../../lib/appUrls.js';
 import { useAuth } from '../../contexts/AuthContext.js';
 import { LessonIllustrationChart } from '../charts/LessonIllustrationChart.js';
 import {
@@ -67,7 +68,6 @@ const LAST_LESSON_STORAGE_KEY = 'meridian_last_lesson';
 
 export function LessonReaderPage() {
   const { slug } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const articleRef = useRef<HTMLDivElement>(null);
 
@@ -298,18 +298,20 @@ export function LessonReaderPage() {
     }
   };
 
-  const handleOpenSimulator = () => {
+  const simulatorTargetUrl = (() => {
     if (c.simulatorApplication.targetRoute) {
-      navigate(c.simulatorApplication.targetRoute);
-      return;
+      if (c.simulatorApplication.targetRoute.startsWith('/terminal')) {
+        return simulatorHref(c.simulatorApplication.targetRoute);
+      }
+      return c.simulatorApplication.targetRoute;
     }
     const ex = c.simulatorApplication.guidedExerciseId || lesson.simulatorExerciseId;
-    navigate(
+    return simulatorHref(
       `/terminal?symbol=${c.simulatorApplication.symbol}&tf=${c.simulatorApplication.timeframe}${
         ex ? `&exercise=${ex}` : ''
       }`,
     );
-  };
+  })();
 
   const sidebarContent = (
     <div className="space-y-5">
@@ -760,15 +762,17 @@ export function LessonReaderPage() {
                   <li key={i}>• {item}</li>
                 ))}
               </ul>
-              <button
-                onClick={handleOpenSimulator}
+              <a
+                href={simulatorTargetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap"
               >
                 <CandlestickChart className="w-4 h-4" />
                 <span>
                   {c.simulatorApplication.buttonLabel || `Ouvrir le simulateur sur ${c.simulatorApplication.symbol}`}
                 </span>
-              </button>
+              </a>
             </div>
           </section>
 

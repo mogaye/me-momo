@@ -44,8 +44,8 @@ function MarketRow({ asset }: { asset: Asset }) {
       </td>
       <td className="px-4 py-3 text-right">
         <Link
-          to={`/terminal?symbol=${asset.symbol}`}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-[11px]"
+          to={`/simulator/terminal?symbol=${asset.symbol}`}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px]"
         >
           <CandlestickChart className="w-3.5 h-3.5" />
           <span>Ouvrir Terminal</span>

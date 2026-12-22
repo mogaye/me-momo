@@ -138,8 +138,40 @@ export function TerminalPage() {
   const [showWatchlist, setShowWatchlist] = useState(true);
   const [showOrderPanel, setShowOrderPanel] = useState(true);
   const [showPortfolioPanel, setShowPortfolioPanel] = useState(true);
-  const [watchlistWidth, setWatchlistWidth] = useState(260);
-  const [orderPanelWidth, setOrderPanelWidth] = useState(320);
+  const [watchlistWidth, setWatchlistWidth] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('meridian_sim_watchlist_w'));
+    return Number.isFinite(saved) && saved >= 200 && saved <= 380 ? saved : 260;
+  });
+  const [orderPanelWidth, setOrderPanelWidth] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('meridian_sim_order_w'));
+    return Number.isFinite(saved) && saved >= 280 && saved <= 420 ? saved : 320;
+  });
+  const [multiChart, setMultiChart] = useState(false);
+  const [secondarySymbol, setSecondarySymbol] = useState('ETHUSDT');
+  const [secondaryCandles, setSecondaryCandles] = useState<Candle[]>([]);
+  const [secondaryMeta, setSecondaryMeta] = useState<{ source?: string; freshness?: 'REALTIME' | 'DELAYED' | 'HISTORICAL' | 'UNAVAILABLE' }>({});
+
+  const startResize = (sideToResize: 'left' | 'right', startX: number) => {
+    const startW = sideToResize === 'left' ? watchlistWidth : orderPanelWidth;
+    const onMove = (ev: MouseEvent) => {
+      const dx = ev.clientX - startX;
+      if (sideToResize === 'left') {
+        const next = Math.min(380, Math.max(200, startW + dx));
+        setWatchlistWidth(next);
+        localStorage.setItem('meridian_sim_watchlist_w', String(next));
+      } else {
+        const next = Math.min(420, Math.max(280, startW - dx));
+        setOrderPanelWidth(next);
+        localStorage.setItem('meridian_sim_order_w', String(next));
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
 
   // Watchlist search/filter/sort/custom lists
   const [search, setSearch] = useState('');
@@ -156,9 +188,9 @@ export function TerminalPage() {
   const [positions, setPositions] = useState<Position[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
-  const [bottomTab, setBottomTab] = useState<'positions' | 'orders' | 'history' | 'guided'>(
-    exerciseIdParam ? 'guided' : 'positions',
-  );
+  const [bottomTab, setBottomTab] = useState<
+    'positions' | 'orders' | 'history' | 'transactions' | 'executions' | 'balance' | 'journal' | 'guided'
+  >(exerciseIdParam ? 'guided' : 'positions');
   const [txFilter, setTxFilter] = useState('');
 
   // Order Ticket State
@@ -245,6 +277,38 @@ export function TerminalPage() {
     const t = window.setInterval(() => void loadCandles(), refreshMs);
     return () => window.clearInterval(t);
   }, [loadCandles, timeframe]);
+
+  // Fetch optional 2nd chart candles in multi-chart mode
+  const secondaryAsset = useMemo(
+    () => assets.find((a) => a.symbol === secondarySymbol) || assets[1] || assets[0],
+    [assets, secondarySymbol],
+  );
+  const secondaryQuote = useQuote(secondaryAsset?.symbol || secondarySymbol);
+
+  useEffect(() => {
+    if (!multiChart || !secondaryAsset) return;
+    let active = true;
+    const load2 = async () => {
+      try {
+        const res = await apiFetch<{
+          candles: Candle[];
+          source: string;
+          freshness: 'REALTIME' | 'DELAYED' | 'HISTORICAL' | 'UNAVAILABLE';
+        }>(`/market/candles/${secondaryAsset.symbol}?timeframe=${timeframe}&limit=250`);
+        if (!active) return;
+        setSecondaryCandles(res.candles);
+        setSecondaryMeta({ source: res.source, freshness: res.freshness });
+      } catch {
+        if (active) setSecondaryCandles([]);
+      }
+    };
+    void load2();
+    const t = window.setInterval(() => void load2(), 30000);
+    return () => {
+      active = false;
+      window.clearInterval(t);
+    };
+  }, [multiChart, secondaryAsset?.symbol, timeframe]);
 
   // Load user accounts, watchlists & guided exercises
   const refreshPortfolio = useCallback(
@@ -619,8 +683,14 @@ export function TerminalPage() {
           >
             Positions
           </button>
+          <button
+            onClick={() => setMultiChart((v) => !v)}
+            className={`px-2 py-1 rounded border ${multiChart ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-300' : 'border-[var(--border-subtle)] text-muted'}`}
+          >
+            {multiChart ? '2 graphiques' : '1 graphique'}
+          </button>
           <Link
-            to="/replay"
+            to="/simulator/replay"
             className="px-2.5 py-1 rounded bg-purple-600/20 border border-purple-500/30 text-purple-300 hover:bg-purple-600/30 font-medium"
           >
             Mode Replay
@@ -628,13 +698,13 @@ export function TerminalPage() {
         </div>
       </div>
 
-      {/* Main 3-Column Terminal Workspace */}
-      <div className="flex flex-col xl:flex-row gap-3 items-stretch">
+      {/* Main 3-Column Terminal Workspace with Resizable Handles */}
+      <div className="flex flex-col xl:flex-row gap-1.5 items-stretch">
         {/* LEFT: Watchlist / Assets */}
         {showWatchlist && (
           <div
-            style={{ width: undefined }}
-            className="panel rounded-xl p-2.5 flex flex-col gap-2 shrink-0 xl:w-[270px] max-h-[620px]"
+            style={{ width: `${watchlistWidth}px` }}
+            className="panel rounded-xl p-2.5 flex flex-col gap-2 shrink-0 max-xl:!w-full max-h-[620px]"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="flex items-center gap-1.5 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 flex-1">
@@ -734,6 +804,16 @@ export function TerminalPage() {
           </div>
         )}
 
+        {showWatchlist && (
+          <div
+            onMouseDown={(e) => startResize('left', e.clientX)}
+            title="Glisser pour redimensionner la watchlist"
+            className="hidden xl:flex w-1.5 cursor-col-resize items-center justify-center rounded hover:bg-emerald-500/30 transition shrink-0"
+          >
+            <div className="w-px h-10 bg-[var(--border-strong)]" />
+          </div>
+        )}
+
         {/* CENTER: Live Ticker Info + Professional Chart */}
         <div className="flex-1 min-w-0 space-y-2">
           {/* Live Quote Status Header */}
@@ -799,6 +879,56 @@ export function TerminalPage() {
               <AlertTriangle className="w-6 h-6 mx-auto" />
               <div>{candlesError}</div>
             </div>
+          ) : multiChart && secondaryAsset ? (
+            <div className="grid grid-cols-1 2xl:grid-cols-2 gap-2">
+              <TradingChart
+                asset={asset}
+                candles={candles}
+                timeframe={timeframe}
+                onTimeframeChange={setTimeframe}
+                liveQuote={liveQuote}
+                freshness={liveQuote?.freshness || candlesMeta.freshness}
+                source={liveQuote?.source || candlesMeta.source}
+                openPositions={positions}
+                onPricePicked={(p) => setExPriceInput(String(p))}
+                onChartSnapshot={(dataUrl) => {
+                  localStorage.setItem('meridian_draft_snapshot', dataUrl);
+                  navigate(`/simulator/journal?symbol=${asset.symbol}`);
+                }}
+                height={420}
+              />
+              <div className="space-y-1.5">
+                <div className="panel rounded-lg px-3 py-1.5 flex items-center justify-between text-xs">
+                  <select
+                    value={secondarySymbol}
+                    onChange={(e) => setSecondarySymbol(e.target.value)}
+                    className="bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded px-2 py-1 font-semibold"
+                  >
+                    {assets.map((a) => (
+                      <option key={a.symbol} value={a.symbol}>
+                        {a.displaySymbol} — {a.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="font-mono-num text-secondary">
+                    {secondaryQuote && secondaryQuote.price > 0
+                      ? secondaryQuote.price.toFixed(secondaryAsset.decimals)
+                      : '—'}
+                  </span>
+                </div>
+                <TradingChart
+                  asset={secondaryAsset}
+                  candles={secondaryCandles}
+                  timeframe={timeframe}
+                  onTimeframeChange={setTimeframe}
+                  liveQuote={secondaryQuote}
+                  freshness={secondaryQuote?.freshness || secondaryMeta.freshness}
+                  source={secondaryQuote?.source || secondaryMeta.source}
+                  openPositions={positions}
+                  height={380}
+                />
+              </div>
+            </div>
           ) : (
             <TradingChart
               asset={asset}
@@ -812,16 +942,29 @@ export function TerminalPage() {
               onPricePicked={(p) => setExPriceInput(String(p))}
               onChartSnapshot={(dataUrl) => {
                 localStorage.setItem('meridian_draft_snapshot', dataUrl);
-                navigate(`/journal?symbol=${asset.symbol}`);
+                navigate(`/simulator/journal?symbol=${asset.symbol}`);
               }}
               height={460}
             />
           )}
         </div>
 
+        {showOrderPanel && (
+          <div
+            onMouseDown={(e) => startResize('right', e.clientX)}
+            title="Glisser pour redimensionner le panneau d’ordres"
+            className="hidden xl:flex w-1.5 cursor-col-resize items-center justify-center rounded hover:bg-emerald-500/30 transition shrink-0"
+          >
+            <div className="w-px h-10 bg-[var(--border-strong)]" />
+          </div>
+        )}
+
         {/* RIGHT: Execution Ticket */}
         {showOrderPanel && (
-          <div className="panel rounded-xl p-4 space-y-3.5 shrink-0 xl:w-[325px]">
+          <div
+            style={{ width: `${orderPanelWidth}px` }}
+            className="panel rounded-xl p-4 space-y-3.5 shrink-0 max-xl:!w-full"
+          >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
               <span className="font-bold text-sm">Passer un ordre virtuel</span>
               <span className="text-[11px] text-muted">Levier max 1:{asset.maxLeverage}</span>
@@ -1039,18 +1182,22 @@ export function TerminalPage() {
       {showPortfolioPanel && (
         <div className="panel rounded-xl overflow-hidden">
           <div className="px-4 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex items-center gap-1.5 text-xs overflow-x-auto pb-0.5">
               {[
                 { id: 'positions', label: `Positions ouvertes (${positions.length})` },
-                { id: 'orders', label: `Ordres (${orders.filter((o) => o.status === 'PENDING').length} en attente)` },
+                { id: 'orders', label: `Ordres en attente (${orders.filter((o) => o.status === 'PENDING').length})` },
                 { id: 'history', label: `Historique (${transactions.length})` },
-                { id: 'guided', label: 'Exercices guidés' },
+                { id: 'transactions', label: 'Transactions' },
+                { id: 'executions', label: `Exécutions (${orders.filter((o) => o.status === 'FILLED').length})` },
+                { id: 'balance', label: 'Solde' },
+                { id: 'journal', label: 'Journal de trading' },
+                { id: 'guided', label: 'Exercices' },
               ].map((t) => (
                 <button
                   key={t.id}
                   onClick={() => setBottomTab(t.id as typeof bottomTab)}
-                  className={`px-3 py-1.5 rounded-lg font-medium transition ${
-                    bottomTab === t.id ? 'bg-blue-600 text-white' : 'text-secondary hover:bg-[var(--bg-hover)]'
+                  className={`px-2.5 py-1.5 rounded-lg font-medium transition whitespace-nowrap shrink-0 ${
+                    bottomTab === t.id ? 'bg-emerald-600 text-white' : 'text-secondary hover:bg-[var(--bg-hover)]'
                   }`}
                 >
                   {t.label}
@@ -1058,7 +1205,7 @@ export function TerminalPage() {
               ))}
             </div>
 
-            {bottomTab === 'history' && user && (
+            {(bottomTab === 'history' || bottomTab === 'transactions') && user && (
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -1216,7 +1363,7 @@ export function TerminalPage() {
               </table>
             )}
 
-            {bottomTab === 'history' && (
+            {(bottomTab === 'history' || bottomTab === 'transactions') && (
               <table className="w-full text-left text-xs">
                 <thead className="text-[11px] text-muted border-b border-[var(--border-subtle)]">
                   <tr>
@@ -1255,8 +1402,8 @@ export function TerminalPage() {
                         <td className="py-2 px-2 font-sans text-[11px]">{t.exitReason}</td>
                         <td className="py-2 px-2 text-right font-sans">
                           <Link
-                            to={`/journal?tx=${t.id}&symbol=${t.symbol}&side=${t.side}`}
-                            className="text-blue-400 hover:underline text-[11px] inline-flex items-center gap-1"
+                            to={`/simulator/journal?tx=${t.id}&symbol=${t.symbol}&side=${t.side}`}
+                            className="text-sky-400 hover:underline text-[11px] inline-flex items-center gap-1"
                           >
                             <FileText className="w-3 h-3" /> Noter
                           </Link>
@@ -1265,6 +1412,93 @@ export function TerminalPage() {
                     ))}
                 </tbody>
               </table>
+            )}
+
+            {bottomTab === 'executions' && (
+              <table className="w-full text-left text-xs">
+                <thead className="text-[11px] text-muted border-b border-[var(--border-subtle)]">
+                  <tr>
+                    <th className="py-2 px-2">Exécuté à</th>
+                    <th className="py-2 px-2">Symbole</th>
+                    <th className="py-2 px-2">Type</th>
+                    <th className="py-2 px-2">Sens</th>
+                    <th className="py-2 px-2">Volume</th>
+                    <th className="py-2 px-2">Prix exécuté</th>
+                    <th className="py-2 px-2">Slippage</th>
+                    <th className="py-2 px-2">Commission</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {orders.filter((o) => o.status === 'FILLED').length === 0 ? (
+                    <tr><td colSpan={8} className="py-6 text-center text-muted">Aucune exécution enregistrée.</td></tr>
+                  ) : (
+                    orders
+                      .filter((o) => o.status === 'FILLED')
+                      .slice(0, 50)
+                      .map((o) => (
+                        <tr key={o.id} className="font-mono-num">
+                          <td className="py-2 px-2 font-sans text-[11px] text-muted">
+                            {new Date(o.executedAt || o.createdAt).toLocaleString('fr-FR')}
+                          </td>
+                          <td className="py-2 px-2 font-sans font-semibold">{o.symbol}</td>
+                          <td className="py-2 px-2">{o.orderType}</td>
+                          <td className={o.side === 'BUY' ? 'text-emerald-400 px-2' : 'text-red-400 px-2'}>{o.side}</td>
+                          <td className="py-2 px-2">{o.lotSize}</td>
+                          <td className="py-2 px-2">{o.filledPrice ?? '—'}</td>
+                          <td className="py-2 px-2 text-muted">{o.slippageApplied.toFixed(5)}</td>
+                          <td className="py-2 px-2 text-muted">{o.commissionPaid.toFixed(2)}</td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {bottomTab === 'balance' && summary && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono-num">
+                <div className="p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)]">
+                  <div className="text-[10px] font-sans text-muted">Solde</div>
+                  <div className="text-base font-bold mt-1">{summary.account.balance.toFixed(2)} {summary.account.baseCurrency}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)]">
+                  <div className="text-[10px] font-sans text-muted">Équité</div>
+                  <div className="text-base font-bold mt-1 text-sky-400">{summary.equity.toFixed(2)}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)]">
+                  <div className="text-[10px] font-sans text-muted">Marge utilisée</div>
+                  <div className="text-base font-bold mt-1">{summary.marginUsed.toFixed(2)}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)]">
+                  <div className="text-[10px] font-sans text-muted">Marge libre</div>
+                  <div className="text-base font-bold mt-1">{summary.freeMargin.toFixed(2)}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)]">
+                  <div className="text-[10px] font-sans text-muted">P&amp;L flottant</div>
+                  <div className={`text-base font-bold mt-1 ${summary.floatingPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                    {summary.floatingPnl >= 0 ? '+' : ''}{summary.floatingPnl.toFixed(2)}
+                  </div>
+                </div>
+                <div className="p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)]">
+                  <div className="text-[10px] font-sans text-muted">Niveau de marge</div>
+                  <div className="text-base font-bold mt-1 text-emerald-400">
+                    {summary.marginLevelPct !== null ? `${summary.marginLevelPct.toFixed(1)}%` : '∞'}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {bottomTab === 'journal' && (
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] text-xs">
+                <div className="text-secondary">
+                  Consignez vos thèses d’entrée, émotions, discipline SL/TP et captures de graphique dans votre journal dédié.
+                </div>
+                <Link
+                  to={`/simulator/journal?symbol=${asset.symbol}`}
+                  className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold inline-flex items-center gap-1.5"
+                >
+                  <FileText className="w-3.5 h-3.5" /> Ouvrir le Journal complet
+                </Link>
+              </div>
             )}
 
             {bottomTab === 'guided' && (

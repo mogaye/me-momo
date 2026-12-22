@@ -20,6 +20,7 @@ import type {
   LessonMasteryStatus,
 } from '@meridian/shared';
 import { apiFetch } from '../lib/api.js';
+import { simulatorHref } from '../lib/appUrls.js';
 import { useAuth } from '../contexts/AuthContext.js';
 import { MASTERY_META, TRACK_LEVEL_ORDER } from '../components/academy/LessonReaderSections.js';
 
@@ -876,9 +877,14 @@ export function TechnicalAnalysisPage() {
           <Link to="/academy/module/module-4-analyse-technique" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold whitespace-nowrap">
             Cours Module 4
           </Link>
-          <Link to="/terminal" className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold whitespace-nowrap">
-            Tester sur le Terminal
-          </Link>
+          <a
+            href={simulatorHref('/terminal')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap"
+          >
+            Ouvrir le Simulateur
+          </a>
         </div>
       </div>
 
